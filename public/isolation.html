@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isolation exercise · OpsDesk</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/isolation.js"></script>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Companion origin · Level 3</p>
+    <h1>Isolation exercise</h1>
+    <a id="back-to-lab">Back to the lab</a>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Frame check</h2>
+      <p>Expect a blank frame or a browser refusal instead of the help page. The framed page decides who may embed it.</p>
+      <iframe id="isolation-frame" title="Frame isolation check"></iframe>
+    </section>
+    <section class="panel">
+      <h2>Opener check</h2>
+      <p>Open the same help page as a top-level document. Expect it to report that the opener is isolated.</p>
+      <button id="open-help" type="button">Open account help window</button>
+    </section>
+  </main>
+</body>
+</html>

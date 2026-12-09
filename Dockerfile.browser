@@ -1,0 +1,6 @@
+FROM mcr.microsoft.com/playwright:v1.55.0-noble
+WORKDIR /lab
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY test/browser.spec.js ./test/browser.spec.js
+CMD ["npm", "run", "test:browser"]

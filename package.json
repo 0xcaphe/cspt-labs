@@ -1,0 +1,13 @@
+{
+  "name": "opsdesk-browser-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/controls.test.js",
+    "test:browser": "playwright test test/browser.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0"
+  }
+}
