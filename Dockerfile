@@ -1,9 +1,9 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
+ENV NODE_ENV=production
 COPY package.json ./
 COPY src ./src
 COPY public ./public
-COPY test/controls.test.js ./test/controls.test.js
 USER node
-EXPOSE 8080 8081
+EXPOSE 57463 57464 57466
 CMD ["npm", "start"]

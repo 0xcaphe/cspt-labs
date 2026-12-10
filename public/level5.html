@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 5 · Defended profile cards · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/level5.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5" aria-current="page">5 · Defended</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 5 · Hardened implementation</p>
+    <h1>Profile cards, defended</h1>
+    <p class="lead">The same preview feature with four defenses. Try the values from earlier levels — every attempt is blocked or rendered as text.</p>
+    <section class="card">
+      <div class="row">
+        <label>Card name
+          <input id="card" autocomplete="off" spellcheck="false" placeholder="standard or promo">
+        </label>
+        <button id="load">Load card</button>
+      </div>
+      <p id="status" class="status"></p>
+      <div id="preview" class="note-preview"></div>
+    </section>
+    <section class="card">
+      <h2>Request log</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+    <section class="card">
+      <h2>Defenses in this level</h2>
+      <ol class="defense-list">
+        <li><strong>Allowlist:</strong> the client maps two known names to fixed API paths; raw input never becomes part of a path.</li>
+        <li><strong>Server allowlist:</strong> only exact <code>/api/v2/cards/standard</code> and <code>/api/v2/cards/promo</code> routes exist.</li>
+        <li><strong>Safe sink:</strong> responses are JSON and rendered with <code>textContent</code>; no HTML is parsed.</li>
+        <li><strong>CSP:</strong> <code>script-src 'self'</code> with no inline handlers, plus <code>frame-ancestors 'none'</code>.</li>
+        <li><strong>Session checks:</strong> account mutations require a live session and a same-origin request.</li>
+      </ol>
+      <p class="muted">There is no flag on this level. The outcome of each attempt is the lesson.</p>
+    </section>
+    <details class="card">
+      <summary>Review the safe client source</summary>
+      <pre class="code">const cards = new Map([
+  ['standard', '/api/v2/cards/standard'],
+  ['promo', '/api/v2/cards/promo'],
+]);
+const path = cards.get(name);          // unknown names never reach fetch
+if (!path) return reject('Unknown card');
+const { title, body } = await (await fetch(path)).json();
+heading.textContent = title;          // text, not markup
+paragraph.textContent = body;</pre>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

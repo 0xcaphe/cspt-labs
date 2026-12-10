@@ -3,103 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpsDesk · Browser security lab</title>
+  <meta name="robots" content="noindex">
+  <title>ChainLab · CSPT chaining practice</title>
   <link rel="stylesheet" href="/assets/styles.css">
-  <script type="module" src="/assets/app.js"></script>
 </head>
 <body>
-  <header>
-    <p class="eyebrow">Local training workspace</p>
-    <h1>OpsDesk</h1>
-    <p>Follow a support request from report selection to account authorization and browser isolation.</p>
-    <nav aria-label="Lessons">
-      <a href="#level-1">Level 1: Reports and account</a>
-      <a href="#level-2">Level 2: Session and DOM integrity</a>
-      <a href="#level-3">Level 3: Preview and isolation</a>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
     </nav>
   </header>
   <main>
-    <p id="workspace-status" class="status" role="status"></p>
-    <section class="panel" id="sign-in" aria-labelledby="sign-in-heading">
-      <h2 id="sign-in-heading">Demo sign-in</h2>
-      <p>Email: <code>alex@example.invalid</code> · Password: <code>opsdesk-demo-only</code></p>
-      <form id="login-form" method="post">
-        <label>Email <input id="login-email" type="email" autocomplete="username" required></label>
-        <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
-        <button id="login-submit" disabled>Sign in</button>
-      </form>
+    <p class="kicker">Client-side path traversal · practice lab</p>
+    <h1>ChainLab</h1>
+    <p class="lead">Practice identifying CSPT sinks and following the chain: traversal into stored HTML, script execution, and an account takeover. Every level shows the client source, a live request log, and the normalized path the browser actually requested after resolving <code>..</code> segments.</p>
+    <section class="card">
+      <h2>How this lab works</h2>
+      <ul>
+        <li><strong>Request log</strong> — records the string the client built and the normalized URL that was requested. A report request leaving <code>/api/docs/</code> for <code>/api/internal/</code> is the evidence you are looking for.</li>
+        <li><strong>Review the client source</strong> — the exact sink, so you can identify where input becomes a request path.</li>
+        <li><strong>Hints</strong> and <strong>Solution</strong> — collapsible. Try the level before opening the solution.</li>
+      </ul>
+      <p class="muted">Level 4 signs in with <code>alice</code> / <code>alice</code> (an <code>admin</code> / <code>admin</code> account also exists). Restart the container to reset account state.</p>
     </section>
-    <div id="workspace" class="workspace" hidden>
-      <section class="panel" aria-labelledby="reports-heading">
-        <h2 id="reports-heading">Reports</h2>
-        <nav aria-label="Reports">
-          <a href="?report=weekly">Weekly</a>
-          <a href="?report=queue">Queue</a>
-        </nav>
-        <h3 id="report-title"></h3>
-        <p id="report-body"></p>
-      </section>
-      <section class="panel" aria-labelledby="account-heading">
-        <h2 id="account-heading">Account</h2>
-        <dl>
-          <dt>Signed in as</dt><dd id="account-email"></dd>
-          <dt>Recovery contact</dt><dd id="recovery-email"></dd>
-        </dl>
-        <form id="recovery-form" method="post">
-          <label>New recovery contact <input id="new-recovery-email" type="email" maxlength="80" required></label>
-          <label>Current password <input id="recovery-password" type="password" autocomplete="current-password" required></label>
-          <button id="recovery-submit">Update recovery contact</button>
-        </form>
-        <p id="recovery-status" class="status" role="status"></p>
-        <button id="logout" type="button">Sign out</button>
-      </section>
+    <div class="grid">
+      <a class="level-link" href="/level1">
+        <span class="chip">Level 1</span>
+        <h2>Identify and trigger</h2>
+        <p class="muted">A document viewer builds the fetch path from your input. Reach the internal API.</p>
+      </a>
+      <a class="level-link" href="/level2">
+        <span class="chip">Level 2</span>
+        <h2>Traversal into HTML</h2>
+        <p class="muted">Same composition, new sink: traverse to stored HTML that is inserted as markup.</p>
+      </a>
+      <a class="level-link" href="/level3">
+        <span class="chip">Level 3</span>
+        <h2>Bypass a filter</h2>
+        <p class="muted">A guard rejects literal <code>..</code>. Find the encoding it misses.</p>
+      </a>
+      <a class="level-link" href="/level4">
+        <span class="chip">Level 4</span>
+        <h2>Full chain to ATO</h2>
+        <p class="muted">Traversal to stored HTML → script execution in the app origin → authenticated recovery change.</p>
+      </a>
+      <a class="level-link" href="/level5">
+        <span class="chip">Level 5</span>
+        <h2>Defended</h2>
+        <p class="muted">The same feature, hardened. Confirm allowlist, JSON parsing, safe DOM APIs, and CSP all hold.</p>
+      </a>
+      <a class="level-link" href="/cookies">
+        <span class="chip">Level 6</span>
+        <h2>Cookie planting</h2>
+        <p class="muted">A sibling app on the same host fixes a session ID before login. Cookies ignore ports.</p>
+      </a>
+      <a class="level-link" href="/cookies/defended">
+        <span class="chip">Level 7</span>
+        <h2>Cookie defense</h2>
+        <p class="muted">Session rotation, <code>__Host-</code>, HttpOnly, SameSite, server-side validation.</p>
+      </a>
+      <a class="level-link" href="/proxy">
+        <span class="chip">Level 8</span>
+        <h2>Behind the proxy</h2>
+        <p class="muted">Double-encoded dots slip past the edge block and resolve to the internal route at the app.</p>
+      </a>
+      <a class="level-link" href="/coop">
+        <span class="chip">Level 9</span>
+        <h2>COOP isolation</h2>
+        <p class="muted">The help window is isolated by COOP — until traversal selects a legacy route without the header.</p>
+      </a>
+      <a class="level-link" href="/level10">
+        <span class="chip">Level 10</span>
+        <h2>Open redirect chain</h2>
+        <p class="muted">Find the open redirect, then make the viewer follow it to attacker HTML.</p>
+      </a>
+      <a class="level-link" href="http://localhost:57466/" target="_blank" rel="noopener">
+        <span class="chip">SaaS demo</span>
+        <h2>Harbor</h2>
+        <p class="muted">Multi-tenant workspace: cross-tenant document read, integration gadget → XSS → API token takeover. Discover the API in the shipped bundle.</p>
+      </a>
+      <a class="level-link" href="/hard">
+        <span class="chip">Hard track</span>
+        <h2>Layered defenses</h2>
+        <p class="muted">What targets look like after the basics are patched: resolved-path checks, CSP, HttpOnly, Origin checks and re-auth.</p>
+      </a>
+      <a class="level-link" href="/fixes">
+        <span class="chip">Guide</span>
+        <h2>Fixes</h2>
+        <p class="muted">Every vulnerable pattern and the remediation, with before/after code.</p>
+      </a>
     </div>
-    <section class="panel" id="level-1">
-      <h2>Level 1: Reports and account</h2>
-      <h3>Predict</h3>
-      <p>Will an unknown report name make a request? Will a report's angle brackets become markup? Is being signed in enough to change the recovery contact?</p>
-      <h3>Try</h3>
-      <ol>
-        <li>Sign in and switch between Weekly and Queue. Open <a href="?report=missing">a missing report</a>, then go back.</li>
-        <li>On Weekly, look for the literal <code>&lt;em&gt;budget variance&lt;/em&gt;</code> text.</li>
-        <li>In Account, enter a different <code>@example.invalid</code> contact. Submit once with a wrong password and once with the demo password. Compare the confirmed contact after each attempt.</li>
-      </ol>
-      <h3>Debrief</h3>
-      <p>The client selects only from known report routes and writes the response as text. The server still checks the session for report access and requires the expected Origin, a valid session, and the current password for the account change.</p>
-      <p>Reentering the password adds a step before changing account state; it does not make arbitrary script execution harmless. This contact is synthetic and sends no email or reset link.</p>
-    </section>
-    <section class="panel" id="level-2">
-      <h2>Level 2: Session and DOM integrity</h2>
-      <h3>Predict</h3>
-      <p>How should the server respond when a session cookie is missing, when two cookies claim the session name, or when the entire cookie header is too large?</p>
-      <h3>Try</h3>
-      <p>Sign out and reload. Confirm the sign-in form returns and the account and report data are no longer displayed. Compare what you observed with the first row.</p>
-      <table>
-        <caption>Expected outcomes</caption>
-        <thead><tr><th scope="col">Cookie check</th><th scope="col">Outcome</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Missing session</th><td>Sign in</td></tr>
-          <tr><th scope="row">Ambiguous session</th><td>Sign in</td></tr>
-          <tr><th scope="row">Oversized header</th><td>Request rejected</td></tr>
-        </tbody>
-      </table>
-      <h3>Debrief</h3>
-      <p>A missing cookie supplies no session; ambiguous cookies cannot identify one reliably. The API rejects cookie headers over 2,048 bytes without choosing a cookie.</p>
-      <p>The client captures references to authored report and account elements. It does not look them up through named properties on <code>window</code> or create IDs or names from report data. A new named element cannot replace a reference the client already holds.</p>
-    </section>
-    <section class="panel" id="level-3">
-      <h2>Level 3: Preview and isolation</h2>
-      <h3>Predict</h3>
-      <p>Which page can load in a frame? What changes when the same public help page opens as a top-level window instead?</p>
-      <h3>Try</h3>
-      <p>Watch the dashboard accept the vendor's ready signal. Then open the isolation exercise, compare the blocked frame with the separate help window, and read the opener result.</p>
-      <p id="preview-status" role="status">Waiting for preview</p>
-      <iframe id="vendor-preview" title="Vendor preview" sandbox="allow-scripts allow-same-origin"></iframe>
-      <p><a id="isolation-link">Open isolation exercise</a></p>
-      <h3>Debrief</h3>
-      <p>The dashboard checks the message's origin, window, and shape before showing a fixed status. The sandbox limits what the preview can do; CSP separately controls what the dashboard may embed and who may embed each document. CSP limits browser behavior, not server authorization.</p>
-      <p>The help page's frame policy blocks embedding. Cross-Origin-Opener-Policy (COOP) separates top-level opener relationships; it is not a frame control.</p>
-    </section>
   </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>
 </html>

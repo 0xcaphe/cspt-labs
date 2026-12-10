@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign in · Harbor</title>
+  <link rel="stylesheet" href="/assets/saas.css">
+  <script src="/assets/saas-login.js" defer></script>
+</head>
+<body class="auth">
+  <main class="auth-card">
+    <a class="brand" href="/login"><span class="brand-mark">H</span> Harbor</a>
+    <h1>Sign in to your workspace</h1>
+    <p class="muted">Continue to Acme Inc. or your own workspace.</p>
+    <form id="login-form">
+      <label>Username <input id="username" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <label>Workspace version
+        <select id="version">
+          <option value="1" selected>v1 — original</option>
+          <option value="2">v2 — workspace fix</option>
+          <option value="3">v3 — widget + token fixes</option>
+        </select>
+      </label>
+      <p id="version-notes" class="version-notes"></p>
+      <button id="login-submit" type="submit">Sign in</button>
+    </form>
+    <p id="login-status" class="status"></p>
+    <div class="demo-hint">
+      <strong>Demo workspace</strong>
+      <p><code>alice</code> / <code>alice</code> · <code>carol</code> / <code>carol</code> (Acme members) · <code>admin</code> / <code>admin</code> (Acme owner) · <code>bob</code> / <code>bob</code> · <code>dave</code> / <code>dave</code> (Globex)</p>
+    </div>
+  </main>
+</body>
+</html>

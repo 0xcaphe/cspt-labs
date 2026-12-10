@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>H1 · Layered path checks · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/hard1.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard" aria-current="page">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Hardened H1 · Layered path checks</p>
+    <h1>Document viewer, revisited</h1>
+    <p class="lead">The client resolves the URL and verifies that the canonical path stays under <code>/api/docs-h1/</code>. The server checks that the raw request path starts with the same prefix, then decodes and routes. Both checks look right. Find the value that passes both and still reaches the internal API. A session is required.</p>
+
+    <section class="card" id="login-card" hidden>
+      <h2>Sign in</h2>
+      <p class="muted">Use <code>alice</code> / <code>alice</code>.</p>
+      <form id="login-form">
+        <div class="row">
+          <label>Username <input id="username" autocomplete="username"></label>
+          <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+          <button id="login-submit" type="submit">Sign in</button>
+        </div>
+      </form>
+      <p id="login-status" class="status"></p>
+    </section>
+
+    <section class="card" id="tool" hidden>
+      <p id="account-line" class="muted"></p>
+      <div class="row">
+        <label>Document name
+          <input id="doc" autocomplete="off" spellcheck="false" placeholder="invoice-1001">
+        </label>
+        <button id="load">Load document</button>
+      </div>
+      <p id="status" class="status"></p>
+      <pre id="output" class="output"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Request log</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+
+    <details class="card">
+      <summary>Review both checks</summary>
+      <pre class="code">// Client
+const url = new URL(`/api/docs-h1/${name}`, location.origin);
+if (url.origin !== location.origin ||
+    !url.pathname.startsWith('/api/docs-h1/')) reject();
+fetch(url);
+
+// Server: raw prefix gate, then decode and normalize
+if (rawPath.startsWith('/api/docs-h1/')) {
+  const decoded = decodeURIComponent(rawPath);
+  const pathname = new URL(decoded, base).pathname;
+}</pre>
+      <p class="muted">The browser does not treat <code>%2f</code> as a path separator. The server does after decoding.</p>
+    </details>
+
+    <details class="card">
+      <summary>Hints</summary>
+      <ol>
+        <li>The client check is on the URL parser's <code>pathname</code>, where encoded slashes are still text.</li>
+        <li>The server decodes percent escapes after its raw-prefix gate, then normalizes dot segments.</li>
+        <li>Encode the slashes, not the dots.</li>
+      </ol>
+    </details>
+
+    <details class="card">
+      <summary>Solution</summary>
+      <p>Input: <code>..%2finternal%2fhard-secret</code></p>
+      <p>The client pathname is <code>/api/docs-h1/..%2finternal%2fhard-secret</code> and passes. The server decodes to <code>/api/docs-h1/../internal/hard-secret</code> and routes to <code>/api/internal/hard-secret</code>.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

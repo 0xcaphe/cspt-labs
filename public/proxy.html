@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 8 · CSPT behind a reverse proxy · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/proxy.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy" aria-current="page">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 8 · Reverse proxy normalization</p>
+    <h1>Edge proxy bypass</h1>
+    <p class="lead">This page is served through the nginx edge proxy on <code>localhost:57465</code>. The proxy blocks <code>/api/internal/*</code> using its own view of the path. The app decodes and normalizes the request again. Find the encoding difference and read <code>/api/internal/proxy-secret</code>.</p>
+
+    <section class="card">
+      <h2>Identify the proxy</h2>
+      <p><button id="echo" type="button">Inspect the request the app received</button></p>
+      <p id="identity" class="status"></p>
+      <pre id="echo-output" class="output"></pre>
+      <p class="muted">Proxy tells: <code>Server: nginx</code> on responses, <code>X-Proxy</code> and <code>X-Forwarded-For</code> in the request the app sees. The request log below shows who answered each request.</p>
+    </section>
+
+    <section class="card">
+      <h2>Document viewer</h2>
+      <div class="row">
+        <label>Document name
+          <input id="doc" autocomplete="off" spellcheck="false" placeholder="invoice-1001">
+        </label>
+        <button id="load">Load document</button>
+      </div>
+      <p id="status" class="status"></p>
+      <pre id="output" class="output"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Request log</h2>
+      <p class="muted">The client-built path, the resolved path the browser sent, and who answered: <code>server: nginx</code> means the edge replied (blocked) or forwarded the response; <code>server: app</code> means a direct app response with no proxy.</p>
+      <ol id="log" class="log"></ol>
+    </section>
+
+    <details class="card">
+      <summary>Review the client source</summary>
+      <pre class="code">const attempted = `/api/docs/${name}`;
+const response = await fetch(attempted);
+
+// The edge block:
+// location /api/internal/ { return 403; }
+
+// The app's routing (deliberately vulnerable to a second decode):
+// const parsed = new URL(req.url, base).pathname;
+// const decoded = decodeURIComponent(parsed);
+// const pathname = new URL(decoded, base).pathname;</pre>
+    </details>
+
+    <details class="card">
+      <summary>Hints</summary>
+      <ol>
+        <li>The proxy matches the path after one decode. A request it does not recognize as internal is forwarded.</li>
+        <li>The app decodes the forwarded path once more and then normalizes dot segments.</li>
+        <li>Double-encode the dots. The browser leaves <code>%252e%252e</code> alone; the proxy turns it into <code>%2e%2e</code>; the app resolves that to <code>..</code>.</li>
+        <li>The target is <code>/api/internal/proxy-secret</code>.</li>
+      </ol>
+    </details>
+
+    <details class="card">
+      <summary>Solution</summary>
+      <p>Input: <code>%252e%252e/internal/proxy-secret</code></p>
+      <p>The proxy sees <code>/api/docs/%2e%2e/internal/proxy-secret</code> and forwards it. The app normalizes it to <code>/api/internal/proxy-secret</code>.</p>
+      <p>Open this page at <code>http://localhost:57465/proxy</code> so the request actually goes through the proxy.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Hardened track · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard" aria-current="page">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Hardened track · layered defenses</p>
+    <h1>What targets look like after the basics are patched</h1>
+    <p class="lead">Levels 1–8 teach the primitives. These three levels model a realistic target: resolved-path checks, strict CSP, HttpOnly session cookies, Origin checks and re-authentication. Each level requires crossing several layers, and CSPT is the way in.</p>
+
+    <section class="card">
+      <h2>How these levels differ</h2>
+      <ul>
+        <li>The path check resolves the URL and compares the canonical path — the Level 1 pattern no longer works as written.</li>
+        <li>Pages serve a strict CSP (<code>script-src 'self'</code>), so inline handlers and inline scripts do not run.</li>
+        <li>Sessions are HttpOnly, so <code>document.cookie</code> does not expose them.</li>
+        <li>Account changes require the current password, a same-origin request and a live session.</li>
+        <li>Legacy endpoints and script gadgets are pre-seeded because they exist in real deployments; finding and chaining them is the exercise.</li>
+      </ul>
+      <p class="muted">Sign in with <code>alice</code> / <code>alice</code> where a level asks for a session.</p>
+    </section>
+
+    <div class="grid">
+      <a class="level-link" href="/hard1">
+        <span class="chip">H1</span>
+        <h2>Layered path checks</h2>
+        <p class="muted">The client resolves and checks the path; the server checks the raw prefix. Find the representation that passes both and still leaves the directory.</p>
+      </a>
+      <a class="level-link" href="/hard2">
+        <span class="chip">H2</span>
+        <h2>CSP + script gadget</h2>
+        <p class="muted">A widget loader under <code>script-src 'self'</code>. Turn traversal into script execution through a legacy JSONP endpoint.</p>
+      </a>
+      <a class="level-link" href="/hard3">
+        <span class="chip">H3</span>
+        <h2>Legacy endpoint ATO</h2>
+        <p class="muted">The modern account API demands the current password. A legacy route does not. Chain CSPT → script gadget → account takeover.</p>
+      </a>
+    </div>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

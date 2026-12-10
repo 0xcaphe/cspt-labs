@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 9 · COOP isolation · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/coop.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop" aria-current="page">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 9 · Cross-Origin-Opener-Policy</p>
+    <h1>Help window isolation</h1>
+    <p class="lead">Help windows are served with <code>Cross-Origin-Opener-Policy: same-origin</code>, which severs <code>window.opener</code> so help content cannot touch this window. The help channel is placed into the popup URL. A legacy help route is still deployed without the header. Use traversal to select it.</p>
+
+    <section class="card">
+      <div class="row">
+        <label>Help channel
+          <input id="channel" autocomplete="off" spellcheck="false" placeholder="chat">
+        </label>
+        <button id="open-help">Open help window</button>
+      </div>
+      <p id="coop-status" class="status">Waiting for a help window.</p>
+      <p class="muted">Opener token: <code id="support-token">__COOP_TOKEN__</code></p>
+      <p class="muted">This token is rendered only in this window. The isolated help page cannot read it; a help page without COOP can.</p>
+    </section>
+
+    <details class="card">
+      <summary>Review the client and the headers</summary>
+      <pre class="code">const url = new URL(`/help/${name}`, location.origin);
+if (url.origin !== location.origin ||
+    !url.pathname.startsWith('/help/')) reject();
+window.open(url.href, 'chainlab-help', 'popup,width=480,height=360');
+
+// GET /help/* response:
+// Cross-Origin-Opener-Policy: same-origin
+
+// GET /compat/help response:
+// (no COOP header)</pre>
+      <p class="muted">COOP is per-response. The client check sees encoded slashes as path text; the server decodes them before routing, as in H1.</p>
+    </details>
+
+    <details class="card">
+      <summary>Hints</summary>
+      <ol>
+        <li>Open <code>chat</code> first. The popup reports that its opener is null — COOP did its job.</li>
+        <li>The header protects only the document that sends it. The legacy route does not send it.</li>
+        <li>Traverse to <code>/compat/help</code> with encoded slashes so the URL check still sees <code>/help/</code>.</li>
+      </ol>
+    </details>
+
+    <details class="card">
+      <summary>Solution</summary>
+      <p>Input: <code>..%2fcompat%2fhelp</code></p>
+      <p>The popup loads the legacy help page without COOP, keeps <code>window.opener</code>, reads the token from this window and writes the flag into the status above.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

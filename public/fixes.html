@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Fixes · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes" aria-current="page">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Remediation guide</p>
+    <h1>Fixes, level by level</h1>
+    <p class="lead">Each vulnerable pattern in ChainLab, the fix, and why the earlier bypasses stop working once the fix is in place.</p>
+
+    <section class="card">
+      <h2>1 · Do not build request paths from input</h2>
+      <p>Levels 1, 2 and 4 send the value straight into the URL. A <code>..</code> segment is removed during URL resolution, so the request lands somewhere else.</p>
+      <pre class="code">// Vulnerable
+const response = await fetch(`/api/docs/${name}`);
+
+// Fixed — map known names to fixed paths
+const routes = new Map([
+  ['invoice', '/api/docs/invoice-1001'],
+  ['queue', '/api/docs/queue'],
+]);
+const path = routes.get(name);
+if (!path) return reject('unknown document');
+const response = await fetch(path);</pre>
+    </section>
+
+    <section class="card">
+      <h2>2 · Normalize, then check the canonical path</h2>
+      <p>Level 3 shows why a blocklist on the raw string is not a boundary: the URL parser treats <code>%2e</code> as a dot while resolving.</p>
+      <pre class="code">// Vulnerable: literal check
+if (name.includes('..')) reject();
+
+// Fixed: resolve first, then require the destination to stay in scope
+const url = new URL(`/api/docs/${name}`, location.origin);
+if (!url.pathname.startsWith('/api/docs/')) reject();
+const response = await fetch(url);</pre>
+      <p>Enforce the same check on the server, against the path it actually routes, with an exact route allowlist. A client-side filter is UX, never a security control.</p>
+    </section>
+
+    <section class="card">
+      <h2>3 · Remove the HTML sink</h2>
+      <p>Levels 2 and 4 insert the response with <code>innerHTML</code>. Error handlers in injected markup execute even though <code>&lt;script&gt;</code> tags do not.</p>
+      <pre class="code">// Vulnerable
+preview.innerHTML = await response.text();
+
+// Fixed — JSON and text nodes
+const { title, body } = await response.json();
+heading.textContent = title;
+paragraph.textContent = body;</pre>
+      <p>If HTML is genuinely required, sanitize it server-side with a maintained library and pair it with a strict CSP. Do not hand-roll a sanitizer.</p>
+    </section>
+
+    <section class="card">
+      <h2>4 · Add CSP as defense in depth</h2>
+      <pre class="code">Content-Security-Policy: default-src 'none'; script-src 'self';
+  style-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'</pre>
+      <p>Without <code>'unsafe-inline'</code>, inline event handlers do not run. CSP limits the damage of a missed sink; it does not fix the sink.</p>
+    </section>
+
+    <section class="card" id="cookies">
+      <h2>5 · Sessions and cookies</h2>
+      <p>Levels 6 and 7 demonstrate the class. Cookies are scoped by <strong>host</strong>, not port or scheme: a sibling app on another port (or a subdomain with a <code>Domain</code> attribute) can set cookies the main app receives.</p>
+      <p><strong>Session fixation:</strong> the server adopts a client-supplied session ID at login, so an ID the attacker chose before authentication becomes the victim's session.</p>
+      <pre class="code">// Vulnerable: adopt the arriving ID
+const id = readCookie(req, 'lab_session') ?? randomBytes(24).toString('hex');
+sessions.set(id, { username });
+
+// Fixed: always rotate; never trust a supplied ID
+const id = randomBytes(24).toString('hex');
+sessions.set(id, { username, expires: now + SESSION_SECONDS * 1000 });
+res.setHeader('Set-Cookie',
+  `__Host-lab_sid=${id}; Secure; HttpOnly; SameSite=Strict; Path=/`);</pre>
+      <ul>
+        <li><strong>Rotation:</strong> mint a fresh ID on login and privilege change.</li>
+        <li><strong>Server-side state:</strong> a cookie is only a lookup key; unknown IDs are unauthenticated.</li>
+        <li><strong>HttpOnly:</strong> script cannot read the session cookie. Level 4's XSS shows only <code>lab_theme</code> in <code>document.cookie</code> — but XSS can still make authenticated same-origin requests.</li>
+        <li><strong>SameSite:</strong> <code>Strict</code> or <code>Lax</code> limits cross-site sending. It does not stop same-site attackers.</li>
+        <li><strong>Prefix and flags:</strong> <code>__Host-</code> requires <code>Secure</code>, <code>Path=/</code> and no <code>Domain</code>, blocking domain-scoped overwrites from sibling subdomains. Use HTTPS in production.</li>
+        <li><strong>Duplicates:</strong> cookies with different paths can share a name, and the browser sends longer paths first. Parse every cookie and reject ambiguous session names instead of picking one.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>6 · Protect sensitive account changes</h2>
+      <p>Level 4 turns XSS into account takeover because the recovery contact can be changed with only a session cookie.</p>
+      <ul>
+        <li>Require the current password or a fresh re-authentication before changing recovery details.</li>
+        <li>Notify the old contact and the account owner; make the change reversible for a short window.</li>
+        <li>Rate-limit and audit the endpoint.</li>
+        <li>Check <code>Origin</code> and rely on <code>SameSite</code> for cross-site requests — level 5 does this, but neither stops an XSS running in the origin.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>7 · Reverse proxies and normalization</h2>
+      <p>Level 8 puts nginx in front of the app. The proxy blocks <code>/api/internal/</code> after one decode; the app decodes once more and normalizes. Double-encoded dots pass the proxy and resolve to the internal route at the app.</p>
+      <pre class="code"># Proxy: matching happens after one decode
+location /api/internal/ { return 403; }
+
+// App: decodes again, then normalizes
+const parsed = new URL(req.url, base).pathname;
+const decoded = decodeURIComponent(parsed);
+const pathname = new URL(decoded, base).pathname;</pre>
+      <ul>
+        <li>Canonicalize once, identically, at every layer; reject paths whose canonical form differs from a simple allowlist.</li>
+        <li>Do not treat a proxy path block as authorization. Enforce it at the app route level (Level 5).</li>
+        <li>Reject unexpected percent-encoding, double encoding and ambiguous separators where they have no legitimate use.</li>
+        <li>Set and strip forwarding headers at the edge; never trust client-supplied <code>X-Forwarded-*</code>. Use them for identification, not for trust.</li>
+        <li>Log at both layers so a request can be attributed: a proxy 403 carries <code>Server: nginx</code>; an app response carries the app's own headers and log entry.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>8 · Hardened track: layered defenses</h2>
+      <p>The hard track models targets where the basics are patched. Each level stacks controls that individually look correct.</p>
+      <ul>
+        <li><strong>Encoded slashes:</strong> the browser does not treat <code>%2f</code> as a separator, so a resolved-path prefix check passes. Servers that decode <code>%2f</code> then route outside the intended directory. Normalize and decode once, consistently, at every layer; reject encoded separators where they have no legitimate use; enforce the allowlist at the app.</li>
+        <li><strong>CSP and script gadgets:</strong> <code>script-src 'self'</code> blocks inline handlers, not same-origin script gadgets. Unvalidated JSONP callbacks are script injection. Serve JSON, validate callbacks strictly or remove JSONP; do not rely on CSP as the only control.</li>
+        <li><strong>Legacy endpoints:</strong> the modern API requires the current password; the old route does not. Authorization must be centralized and enforced on every version; inventory and retire legacy routes; test each version independently.</li>
+        <li><strong>What does not stop XSS:</strong> HttpOnly prevents cookie theft; SameSite and Origin checks prevent cross-site requests. Neither stops same-origin script from calling the API.</li>
+      </ul>
+      <pre class="code">// H1: decode and normalize once, compare canonical paths
+const decoded = decodeURIComponent(url.pathname);
+const canonical = new URL(decoded, origin).pathname;
+if (!canonical.startsWith('/api/docs/')) reject();
+
+// H2: JSON, not JSONP; strict callback validation if JSONP is unavoidable
+res.json({ ok: true });
+
+// H3: one authorization path for every API version
+if (session.reauthenticatedAt < now - 300_000) reject();</pre>
+      <p>Levels H1–H3 are linked from <a href="/hard">the hard track</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>9 · COOP and opener isolation</h2>
+      <p>Level 9 opens a help window. The help routes send <code>Cross-Origin-Opener-Policy: same-origin</code>, which severs <code>window.opener</code>. A legacy route does not send the header, so traversal to it keeps the opener relationship and lets the popup read the opener's DOM.</p>
+      <pre class="code"># Fragile: isolation depends on every popup route sending the header
+location /help/ { add_header Cross-Origin-Opener-Policy same-origin; }
+location /compat/help { }        # legacy route, no header
+
+# Robust: do not expose the opener at all, and allowlist the destination
+window.open(allowed.get(channel), '_blank', 'noopener');</pre>
+      <ul>
+        <li>Use <code>noopener</code> (or <code>rel="noopener"</code>) on every window opened from the app; do not rely on COOP alone.</li>
+        <li>COOP is per-response. If you use it, apply it to every route a popup can reach — including legacy and error paths.</li>
+        <li>Allowlist popup destinations instead of concatenating input; an encoded-slash bypass defeats resolved-path checks.</li>
+        <li>Do not place secrets in the opener's DOM that a same-origin popup must not read.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>10 · Open redirects and CSPT</h2>
+      <p>Level 10 chains CSPT into an open redirect: the viewer fetches <code>/api/docs/&lt;name&gt;</code>, traversal reaches <code>/api/redirect?url=…</code>, and the fetch follows the <code>302</code> to attacker HTML that the viewer inserts with <code>innerHTML</code>.</p>
+      <pre class="code">// Validate the destination by origin and path, not by string prefix
+const target = new URL(destination, location.origin);
+if (target.origin !== location.origin) reject('external destination');
+if (!target.pathname.startsWith('/app/')) reject('unexpected path');
+
+// Client: do not trust the final response of a redirectable fetch
+const response = await fetch(url);
+if (response.redirected || new URL(response.url).origin !== location.origin) reject();</pre>
+      <ul>
+        <li><strong>Identify:</strong> parameters named <code>url</code>, <code>next</code>, <code>to</code>, <code>returnTo</code>, <code>continue</code>, <code>redirect</code>, <code>redirect_uri</code>; endpoints that answer <code>3xx</code> with a reflected <code>Location</code>.</li>
+        <li><strong>Test variants:</strong> absolute URLs, scheme-relative <code>//host</code>, backslashes, percent-encoding, userinfo. <code>startsWith('/')</code> is not an origin check — <code>//host</code> passes it.</li>
+        <li><strong>Fix:</strong> allowlist exact server-side paths or IDs; resolve with <code>new URL</code> and compare origin and path; never put raw input into <code>Location</code>.</li>
+        <li><strong>Chain:</strong> <code>fetch</code> follows redirects by default. A CSPT sink that reaches an open redirect hands the destination to the attacker; the app then trusts attacker-controlled content. Check <code>response.redirected</code> and <code>response.url</code>, or use <code>redirect: 'error'</code> where possible.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Mapping</h2>
+      <ul>
+        <li><strong>Level 1</strong> — concatenated fetch path → allowlist map, then canonical path check.</li>
+        <li><strong>Level 2</strong> — fetched HTML into <code>innerHTML</code> → JSON plus <code>textContent</code>.</li>
+        <li><strong>Level 3</strong> — literal <code>..</code> blocklist → normalize first, enforce server-side.</li>
+        <li><strong>Level 4</strong> — full chain → fix both sinks and add re-authentication to the account endpoint.</li>
+        <li><strong>Level 6</strong> — planted cookie adopted at login → rotate IDs, server-side validation, hardened cookie flags.</li>
+        <li><strong>Level 7</strong> — same attack against the fixed flow → the planted ID never becomes a session.</li>
+        <li><strong>Level 8</strong> — proxy and app disagree on decoding → canonicalize identically and enforce the allowlist at the app.</li>
+        <li><strong>H1</strong> — resolved client check plus raw server gate → encoded slashes pass both; decode/normalize once and compare canonical paths.</li>
+        <li><strong>H2</strong> — CSP plus script loader → same-origin JSONP gadget; serve JSON and validate callbacks.</li>
+        <li><strong>H3</strong> — legacy endpoint without re-auth → centralize authorization and retire old routes.</li>
+        <li><strong>Level 9</strong> — popup traversal to a route without COOP → use <code>noopener</code>, cover every route, and allowlist destinations.</li>
+        <li><strong>Level 10</strong> — CSPT reaches an open redirect → validate destinations by origin/path and distrust redirected responses.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

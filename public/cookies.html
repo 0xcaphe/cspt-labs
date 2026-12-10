@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 6 · Cookie planting and session fixation · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/cookies.js"></script>
+</head>
+<body data-mode="vuln">
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies" aria-current="page">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 6 · Cookie-based session attack</p>
+    <h1>Session fixation by cookie planting</h1>
+    <p class="lead">Cookies are scoped to a host, not a port. The sibling app at <code>localhost:57464</code> is a different origin but the same host, so it can set a cookie this app will receive. This login adopts whatever session ID arrives in <code>lab_session</code>.</p>
+
+    <section class="card">
+      <h2>Steps</h2>
+      <ol>
+        <li>Reset session state.</li>
+        <li>Open the sibling app and plant the fixed session cookie.</li>
+        <li>Sign in here as <code>alice</code> / <code>alice</code>.</li>
+        <li>Return to the sibling app and check the session. It reports <strong>alice</strong> for the ID the sibling chose.</li>
+      </ol>
+      <p class="muted">The app's normal session cookie is HttpOnly, so script cannot read it. This attack does not need to read it: the attacker chooses the value before the victim authenticates.</p>
+    </section>
+
+    <section class="card">
+      <h2>Attack console</h2>
+      <form id="cookie-form">
+        <div class="row">
+          <label>Username <input id="cookie-username" autocomplete="username"></label>
+          <label>Password <input id="cookie-password" type="password" autocomplete="current-password"></label>
+          <button id="cookie-login" type="submit">Sign in</button>
+        </div>
+      </form>
+      <p id="cookie-status" class="status"></p>
+      <p id="account-line" class="muted"></p>
+      <p class="muted"><a id="sibling-link" href="#">Open the sibling app</a> · <button id="reset" class="secondary" type="button">Reset lab state</button></p>
+    </section>
+
+    <details class="card">
+      <summary>Review the vulnerable login</summary>
+      <pre class="code">const supplied = readCookie(req, 'lab_session');
+const id = supplied ?? randomBytes(24).toString('hex');
+sessions.set(id, { username, expires: now + SESSION_SECONDS * 1000 });
+if (supplied) {
+  res.writeHead(204).end();   // adopts the attacker's ID, no rotation
+}</pre>
+      <p class="muted">Because the server trusts the cookie value, the ID the sibling app planted becomes alice's authenticated session.</p>
+    </details>
+
+    <details class="card">
+      <summary>Fix</summary>
+      <p>Always mint a fresh session ID at login, ignore client-supplied IDs, and validate sessions only against server-side state. Level 7 shows the same attack against that implementation. The full reasoning is on the <a href="/fixes#cookies">fixes page</a>.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

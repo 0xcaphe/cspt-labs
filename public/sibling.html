@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sibling app · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/sibling.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="http://localhost:57463/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="http://localhost:57463/level1">1 · Traverse</a>
+      <a href="http://localhost:57463/level2">2 · Chain to XSS</a>
+      <a href="http://localhost:57463/level3">3 · Bypass</a>
+      <a href="http://localhost:57463/level4">4 · To ATO</a>
+      <a href="http://localhost:57463/level5">5 · Defended</a>
+      <a href="http://localhost:57463/cookies">6 · Cookies</a>
+      <a href="http://localhost:57463/cookies/defended">7 · Cookie fix</a>
+      <a href="http://localhost:57463/proxy">8 · Proxy</a>
+      <a href="http://localhost:57463/coop">9 · COOP</a>
+      <a href="http://localhost:57463/level10">10 · Redirect</a>
+      <a href="http://localhost:57463/hard">Hard track</a>
+      <a href="http://localhost:57463/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Sibling origin · cookie simulator</p>
+    <h1>Legacy ops console</h1>
+    <p class="lead">This app runs on the same host as ChainLab but a different port. Cookies ignore ports, so any cookie set here is stored for <code>localhost</code> and sent to the main lab at <code>localhost:57463</code>.</p>
+
+    <section class="card">
+      <h2>Attack steps</h2>
+      <p><button id="plant" type="button">Plant fixed session cookie</button></p>
+      <p id="plant-status" class="status"></p>
+      <p class="muted">The planted cookie uses <code>Path=/api/</code>, so this page (path <code>/</code>) cannot see it in <code>document.cookie</code> — but every <code>/api/</code> request on this host sends it.</p>
+    </section>
+
+    <section class="card">
+      <h2>Check the planted session</h2>
+      <p><button id="check" type="button">What does the main app think of this session?</button></p>
+      <p id="check-result" class="status"></p>
+      <p class="muted">This endpoint shares the main lab's session store, which is what the attacker would do after learning the fixed ID.</p>
+    </section>
+
+    <p class="muted"><a id="back" href="http://localhost:57463/cookies">Back to Level 6</a></p>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

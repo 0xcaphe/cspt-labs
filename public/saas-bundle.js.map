@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "file": "saas-bundle.js",
+  "sources": [
+    "src/api-client.js",
+    "src/views/documents.js",
+    "src/views/integrations.js"
+  ],
+  "sourcesContent": [
+    "export const API = Object.freeze({\n  docs: (id) => `/api/docs/${id}`,\n  integration: (id) => `/api/integrations/${id}`,\n  legacyOrgDocument: (org, id) => `/api/v1/orgs/${org}/documents/${id}`,\n  legacyRecovery: '/api/v1/settings/recovery',\n  legacyJsonp: '/api/v1/legacy/jsonp.js',\n  tokens: '/api/settings/tokens',\n  tokenMe: '/api/v1/me',\n});",
+    "import { API } from '../api-client.js';\n\nexport async function openDocument(id) {\n  const url = new URL(API.docs(id), location.origin);\n  if (url.origin !== location.origin || !url.pathname.startsWith('/api/docs/')) {\n    throw new Error('document path rejected');\n  }\n  const response = await fetch(url);\n  return response.json();\n}",
+    "import { API } from '../api-client.js';\n\nexport function loadWidget(id) {\n  const url = new URL(API.integration(id), location.origin);\n  if (url.origin !== location.origin || !url.pathname.startsWith('/api/integrations/')) {\n    throw new Error('integration path rejected');\n  }\n  const script = document.createElement('script');\n  script.src = url.href;\n  document.head.append(script);\n}"
+  ],
+  "names": [],
+  "mappings": "AAAA"
+}

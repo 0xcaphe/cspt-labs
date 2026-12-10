@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 7 · Cookie attack, defended · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/cookies.js"></script>
+</head>
+<body data-mode="defended">
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended" aria-current="page">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 7 · Hardened session handling</p>
+    <h1>Cookie planting, defended</h1>
+    <p class="lead">Run the same attack: plant a fixed session cookie from the sibling origin, then sign in here. The server rotates the session ID, ignores the supplied value, and issues a host-only <code>__Host-lab_sid</code> cookie (<code>Secure</code>, <code>HttpOnly</code>, <code>SameSite=Strict</code>).</p>
+
+    <section class="card">
+      <h2>Steps</h2>
+      <ol>
+        <li>Reset session state.</li>
+        <li>Open the sibling app and plant the fixed cookie again.</li>
+        <li>Sign in here.</li>
+        <li>Check from the sibling app: the planted ID is <strong>not authenticated</strong>.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Defended console</h2>
+      <form id="cookie-form">
+        <div class="row">
+          <label>Username <input id="cookie-username" autocomplete="username"></label>
+          <label>Password <input id="cookie-password" type="password" autocomplete="current-password"></label>
+          <button id="cookie-login" type="submit">Sign in</button>
+        </div>
+      </form>
+      <p id="cookie-status" class="status"></p>
+      <p id="account-line" class="muted"></p>
+      <p class="muted"><a id="sibling-link" href="#">Open the sibling app</a> · <button id="reset" class="secondary" type="button">Reset lab state</button></p>
+    </section>
+
+    <details class="card">
+      <summary>Review the fixed login</summary>
+      <pre class="code">const id = randomBytes(24).toString('hex');   // always fresh
+sessions.set(id, { username, expires: now + SESSION_SECONDS * 1000 });
+res.writeHead(204, {
+  'Set-Cookie': `__Host-lab_sid=${id}; Secure; HttpOnly; SameSite=Strict; Path=/`,
+}).end();</pre>
+      <p class="muted">The client-supplied ID is never consulted. A planted cookie can break the victim's own session, but it cannot become an authenticated session.</p>
+    </details>
+
+    <details class="card">
+      <summary>Why the prefix matters</summary>
+      <p><code>__Host-</code> requires <code>Secure</code>, <code>Path=/</code> and no <code>Domain</code> attribute. It stops a sibling subdomain from setting a domain-scoped cookie with the same name. It does <strong>not</strong> stop a same-host app from setting a cookie with the same name and path — rotation and server-side validation are the defenses that actually stop this attack.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>

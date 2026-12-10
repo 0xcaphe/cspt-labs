@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Level 1 · Identify and trigger CSPT · ChainLab</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/bundle.js" defer></script>
+  <script type="module" src="/assets/level1.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1" aria-current="page">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Level 1 · Identify the sink</p>
+    <h1>Invoice viewer</h1>
+    <p class="lead">The viewer builds <code>/api/docs/&lt;name&gt;</code> from your input. Load the known invoice, then make the viewer request a route it was never meant to reach. Real targets do not announce their internal routes — this page ships the application bundle so you can find them the way you would on a real target.</p>
+    <section class="card">
+      <div class="row">
+        <label>Document name
+          <input id="doc" autocomplete="off" spellcheck="false" placeholder="invoice-1001">
+        </label>
+        <button id="load">Load document</button>
+      </div>
+      <p id="status" class="status"></p>
+      <pre id="output" class="output"></pre>
+    </section>
+    <section class="card">
+      <h2>Request log</h2>
+      <p class="muted">Your input, the URL the client tried, and the path the browser actually requested after resolving <code>..</code> segments.</p>
+      <ol id="log" class="log"></ol>
+    </section>
+    <section class="card">
+      <h2>Discovery: the shipped bundle</h2>
+      <p class="muted">The application bundle is loaded on this page and its source map covers the original modules. Open them and search for <code>/api/</code>. Not every route in a bundle still exists — check before relying on one.</p>
+      <p><a href="/assets/bundle.js" target="_blank" rel="noopener">Open bundle.js</a> · <a href="/assets/bundle.js.map" target="_blank" rel="noopener">Open bundle.js.map</a></p>
+      <p class="muted">Deep links work too: <code>/level1?doc=&lt;name&gt;</code> loads the named document automatically.</p>
+    </section>
+
+    <details class="card">
+      <summary>Review the client source</summary>
+      <pre class="code">const name = document.querySelector('#doc').value.trim();
+const attempted = `/api/docs/${name}`;
+const response = await fetch(attempted);
+const data = await response.json();   // rendered as text</pre>
+      <p class="muted">The sink is the fetch path built by concatenation. The rendering is safe (<code>textContent</code>), so this level is about controlling the request destination. The full API client lives in the shipped bundle.</p>
+    </details>
+    <details class="card">
+      <summary>Hints</summary>
+      <ol>
+        <li>Your value becomes a path segment under <code>/api/docs/</code>.</li>
+        <li>A <code>..</code> segment removes the preceding segment when the URL is resolved — inside the browser, before the request is sent.</li>
+        <li>The shipped bundle lists the API surface. Open <code>/assets/bundle.js</code> or its source map and look for internal routes. One of them is a legacy billing audit endpoint.</li>
+      </ol>
+    </details>
+    <details class="card">
+      <summary>Solution</summary>
+      <p>Input: <code>../internal/invoice-audit</code></p>
+      <p>The browser resolves <code>/api/docs/../internal/invoice-audit</code> to <code>/api/internal/invoice-audit</code>, which returns the billing audit records and the training marker.</p>
+    </details>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+</body>
+</html>
