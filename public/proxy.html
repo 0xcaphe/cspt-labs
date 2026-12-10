@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 8 · CSPT behind a reverse proxy · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/proxy.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -71,22 +73,7 @@ const response = await fetch(attempted);
 // const pathname = new URL(decoded, base).pathname;</pre>
     </details>
 
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>The proxy matches the path after one decode. A request it does not recognize as internal is forwarded.</li>
-        <li>The app decodes the forwarded path once more and then normalizes dot segments.</li>
-        <li>Double-encode the dots. The browser leaves <code>%252e%252e</code> alone; the proxy turns it into <code>%2e%2e</code>; the app resolves that to <code>..</code>.</li>
-        <li>The target is <code>/api/internal/proxy-secret</code>.</li>
-      </ol>
-    </details>
-
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>%252e%252e/internal/proxy-secret</code></p>
-      <p>The proxy sees <code>/api/docs/%2e%2e/internal/proxy-secret</code> and forwards it. The app normalizes it to <code>/api/internal/proxy-secret</code>.</p>
-      <p>Open this page at <code>http://localhost:57465/proxy</code> so the request actually goes through the proxy.</p>
-    </details>
+    <section class="card guide-panel" id="guide" data-level="proxy"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

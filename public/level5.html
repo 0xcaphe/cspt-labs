@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 5 · Defended profile cards · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/level5.js"></script>
 </head>
 <body>
@@ -17,6 +18,14 @@
       <a href="/level3">3 · Bypass</a>
       <a href="/level4">4 · To ATO</a>
       <a href="/level5" aria-current="page">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
+      <a href="/fixes">Fixes</a>
     </nav>
   </header>
   <main>
@@ -60,6 +69,8 @@ const { title, body } = await (await fetch(path)).json();
 heading.textContent = title;          // text, not markup
 paragraph.textContent = body;</pre>
     </details>
+
+    <section class="card guide-panel" id="guide" data-level="level5"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

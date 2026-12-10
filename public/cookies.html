@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 6 · Cookie planting and session fixation · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/cookies.js"></script>
 </head>
 <body data-mode="vuln">
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -67,10 +69,7 @@ if (supplied) {
       <p class="muted">Because the server trusts the cookie value, the ID the sibling app planted becomes alice's authenticated session.</p>
     </details>
 
-    <details class="card">
-      <summary>Fix</summary>
-      <p>Always mint a fresh session ID at login, ignore client-supplied IDs, and validate sessions only against server-side state. Level 7 shows the same attack against that implementation. The full reasoning is on the <a href="/fixes#cookies">fixes page</a>.</p>
-    </details>
+    <section class="card guide-panel" id="guide" data-level="cookies"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

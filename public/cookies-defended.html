@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 7 · Cookie attack, defended · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/cookies.js"></script>
 </head>
 <body data-mode="defended">
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -69,6 +71,8 @@ res.writeHead(204, {
       <summary>Why the prefix matters</summary>
       <p><code>__Host-</code> requires <code>Secure</code>, <code>Path=/</code> and no <code>Domain</code> attribute. It stops a sibling subdomain from setting a domain-scoped cookie with the same name. It does <strong>not</strong> stop a same-host app from setting a cookie with the same name and path — rotation and server-side validation are the defenses that actually stop this attack.</p>
     </details>
+
+    <section class="card guide-panel" id="guide" data-level="cookies-defended"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

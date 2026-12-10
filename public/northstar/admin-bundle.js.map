@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "file": "admin-bundle.js",
+  "sources": [
+    "src/api.js",
+    "src/routes/orders.js",
+    "src/routes/apps.js",
+    "src/legacy/bridge-relay.js"
+  ],
+  "sourcesContent": [
+    "// Current API plus the 2019-04 compatibility surface still used by print views and mobile.\nexport const API = Object.freeze({\n  order: (id) => `/admin/api/orders/${id}`,\n  timeline: (id) => `/admin/api/orders/${id}/timeline`,\n  packingSlip: (id) => `/admin/api/2019-04/orders/${id}/packing_slip`,\n  carrierRates: '/admin/api/2019-04/carrier_rates.js?callback=',\n  appsRedirect: '/admin/api/2019-04/apps/redirect?return_to=',\n  legacyLogout: '/admin/api/2019-04/logout?return_to=',\n  legacySession: (format) => `/admin/api/2019-04/session.${format}`,\n  graphql: '/admin/api/graphql',\n});",
+    "import { API } from '../api.js';\n\n// Order detail: header JSON + server-rendered timeline partial.\nexport async function renderTimeline(id, target) {\n  const response = await api(API.timeline(id));\n  target.innerHTML = await response.text();\n}\n\n// TODO(print): packing slips still render the customer note as stored.\nexport const printPackingSlip = (id) => window.open(API.packingSlip(id));",
+    "import { API } from '../api.js';\n\n// Embedded apps load through /launch, which redirects to the app CDN.\nexport function mountApp(handle, frame) {\n  frame.src = API.launch(handle);\n}\n\n// App Bridge v1: apps post {type: 'ns:toast', html, text} to the admin window.\nexport function onBridgeMessage(event, frame, toast) {\n  if (event.source !== frame.contentWindow) return;\n  if (event.data?.type === 'ns:toast') toast.innerHTML = event.data.html;\n}",
+    "// Legacy App Bridge relay (pre-2020 apps). Apps navigate the relay with\n// #<type>:<payload> and it re-posts the message to the admin window.\n// Kept at /admin/assets/legacy/bridge-relay.html until every app migrates.\nconst raw = decodeURIComponent(location.hash.slice(1));\nconst i = raw.indexOf(':');\nif (i > 0 && parent !== window) parent.postMessage({ type: 'ns:' + raw.slice(0, i), html: raw.slice(i + 1) }, '*');"
+  ],
+  "names": [],
+  "mappings": "AAAA"
+}

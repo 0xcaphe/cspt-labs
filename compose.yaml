@@ -5,10 +5,16 @@ services:
       - "127.0.0.1:57463:57463"
       - "127.0.0.1:57464:57464"
       - "127.0.0.1:57466:57466"
+      - "127.0.0.1:57470:57470"
+      - "127.0.0.1:57471:57471"
     environment:
       LAB_PORT: "57463"
       LAB_SIBLING_PORT: "57464"
       SAAS_PORT: "57466"
+      NS_ADMIN_PORT: "57467"
+      NS_STORE_PORT: "57472"
+      NS_EXPLOIT_PORT: "57470"
+      NS_IDP_PORT: "57471"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:57463/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 2s
@@ -21,6 +27,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:57465:57465"
+      - "127.0.0.1:57468:57468"
+      - "127.0.0.1:57469:57469"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     healthcheck:

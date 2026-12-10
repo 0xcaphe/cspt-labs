@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Partner ID · Sign in</title>
+  <link rel="stylesheet" href="/assets/idp.css">
+  <script src="/assets/idp.js" defer></script>
+</head>
+<body class="auth">
+  <main class="auth-card">
+    <span class="brand"><span class="brand-mark">P</span> Partner ID</span>
+    <h1>Sign in with Partner ID</h1>
+    <p class="muted">One identity for Northstar merchants and partners.</p>
+    <p id="idp-me" class="status"></p>
+    <form id="idp-form">
+      <label>Partner ID <input id="idp-username" autocomplete="username" placeholder="alice@partnerid" required></label>
+      <label>Password <input id="idp-password" type="password" autocomplete="current-password" required></label>
+      <button id="idp-login" type="submit">Sign in</button>
+    </form>
+    <p id="idp-status" class="status"></p>
+    <div class="demo-hint">
+      <strong>Demo identities</strong>
+      <p><code>alice@partnerid</code> / <code>alice</code> · <code>mallory@partnerid</code> / <code>mallory</code></p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Log in · Northstar</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+  <script src="/admin/assets/login.js" defer></script>
+</head>
+<body class="auth">
+  <main class="auth-card">
+    <span class="brand"><span class="brand-mark">N</span> Northstar</span>
+    <h1>Log in to your store</h1>
+    <form id="login-form">
+      <label>Username <input id="ns-username" autocomplete="username" required></label>
+      <label>Password <input id="ns-password" type="password" autocomplete="current-password" required></label>
+      <button id="ns-login" type="submit">Log in</button>
+    </form>
+    <p><a id="ns-sso" class="btn-link" href="/admin/auth/partnerid/start">Continue with Partner ID</a></p>
+    <p id="login-status" class="status"></p>
+    <details>
+      <summary>Forgot password</summary>
+      <form id="reset-request-form">
+        <label>Account email <input id="reset-email" type="email" required></label>
+        <button id="reset-request" type="submit" class="secondary">Email me a reset token</button>
+      </form>
+    </details>
+    <details>
+      <summary>Have a reset token?</summary>
+      <form id="reset-confirm-form">
+        <label>Reset token <input id="reset-token" required></label>
+        <label>New password <input id="reset-new-password" type="password" autocomplete="new-password" required></label>
+        <button id="reset-confirm" type="submit" class="secondary">Set new password</button>
+      </form>
+    </details>
+    <div class="demo-hint">
+      <strong>Demo store</strong>
+      <p><code>alice</code> / <code>alice</code> (Acme Outfitters owner) · <code>mallory</code> / <code>mallory</code> (Mallory Goods owner, Growth Pixel developer)</p>
+    </div>
+  </main>
+</body>
+</html>

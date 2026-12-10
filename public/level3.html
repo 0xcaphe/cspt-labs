@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 3 · Bypass a dot filter · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/level3.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -53,19 +55,8 @@ if (name.includes('..')) return reject('Blocked');
 const response = await fetch(attempted);</pre>
       <p class="muted">The filter runs against the literal characters you typed. URL resolution happens later, when <code>fetch</code> parses the path.</p>
     </details>
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>The filter checks for two dot characters. It does not teach the URL parser anything.</li>
-        <li>The WHATWG URL parser treats percent-encoded dots (<code>%2e</code>) as dot segments for normalization.</li>
-        <li>The internal diagnostics route is <code>/api/internal/diagnostics</code>.</li>
-      </ol>
-    </details>
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>%2e%2e/internal/diagnostics</code></p>
-      <p>No literal <code>..</code> appears, so the filter passes. The browser decodes <code>%2e</code> while resolving the path, so the request becomes <code>/api/internal/diagnostics</code>.</p>
-    </details>
+
+    <section class="card guide-panel" id="guide" data-level="level3"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 1 · Identify and trigger CSPT · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script src="/assets/bundle.js" defer></script>
   <script type="module" src="/assets/level1.js"></script>
 </head>
@@ -24,6 +25,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -61,19 +63,8 @@ const response = await fetch(attempted);
 const data = await response.json();   // rendered as text</pre>
       <p class="muted">The sink is the fetch path built by concatenation. The rendering is safe (<code>textContent</code>), so this level is about controlling the request destination. The full API client lives in the shipped bundle.</p>
     </details>
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>Your value becomes a path segment under <code>/api/docs/</code>.</li>
-        <li>A <code>..</code> segment removes the preceding segment when the URL is resolved — inside the browser, before the request is sent.</li>
-        <li>The shipped bundle lists the API surface. Open <code>/assets/bundle.js</code> or its source map and look for internal routes. One of them is a legacy billing audit endpoint.</li>
-      </ol>
-    </details>
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>../internal/invoice-audit</code></p>
-      <p>The browser resolves <code>/api/docs/../internal/invoice-audit</code> to <code>/api/internal/invoice-audit</code>, which returns the billing audit records and the training marker.</p>
-    </details>
+
+    <section class="card guide-panel" id="guide" data-level="level1"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

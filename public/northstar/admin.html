@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Northstar · Admin</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+  <script src="/admin/assets/admin-bundle.js" defer></script>
+  <script src="/admin/assets/admin.js" defer></script>
+</head>
+<body class="app">
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/admin" data-nav><span class="brand-mark">N</span> Northstar</a>
+      <nav aria-label="Admin">
+        <a class="nav-link" data-nav data-view="home" href="/admin">Home</a>
+        <a class="nav-link" data-nav data-view="orders" href="/admin/orders">Orders</a>
+        <a class="nav-link" data-nav data-view="apps" href="/admin/apps">Apps</a>
+        <a class="nav-link" data-nav data-view="notifications" href="/admin/notifications">Notifications</a>
+        <a class="nav-link" data-nav data-view="themes" href="/admin/themes/editor">Themes</a>
+        <a class="nav-link" data-nav data-view="settings" href="/admin/settings">Settings</a>
+      </nav>
+      <div class="org-card">
+        <span class="muted">Store</span>
+        <strong id="org-name">…</strong>
+        <span class="muted" id="org-plan"></span>
+      </div>
+      <div class="user-card">
+        <span id="avatar" class="avatar">·</span>
+        <div>
+          <strong id="user-name">…</strong>
+          <span id="user-role" class="muted"></span>
+        </div>
+        <button id="logout" class="link" type="button">Sign out</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <span class="muted">Northstar admin</span>
+        <span class="muted" id="org-top"></span>
+        <span class="badge">API 2026-10</span>
+      </header>
+      <div id="ns-toast" class="banner" hidden></div>
+      <main id="view" class="content">
+        <p class="muted">Loading…</p>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

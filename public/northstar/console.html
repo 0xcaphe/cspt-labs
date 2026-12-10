@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ChainLab · Northstar console</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/northstar-console.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/northstar" aria-current="page">Northstar</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Black-box track · six CSPT chains to account takeover</p>
+    <h1>Northstar Commerce</h1>
+    <p class="lead">A merchant platform with an admin SPA, embedded apps, Partner ID sign-in and a storefront behind a CDN. Pick a chain and a stage, attack it from the outside, then verify the takeover. Every stage adds one realistic defense; S3 is the fixed release.</p>
+
+    <section class="card">
+      <h2>Stage</h2>
+      <div class="row">
+        <label>Chain
+          <select id="chain-select"></select>
+        </label>
+        <label>Stage
+          <select id="stage-select">
+            <option value="0">S0</option>
+            <option value="1">S1</option>
+            <option value="2">S2</option>
+            <option value="3">S3 (fixed)</option>
+          </select>
+        </label>
+        <button id="start-stage" type="button">Start stage (resets world)</button>
+      </div>
+      <p class="muted">Starting a stage resets every Northstar account, session and the exploit log and mailbox. Sign in again afterwards. CDN caches cannot be purged: use cache-busters or wait for them to expire.</p>
+      <p id="stage-status" class="status"></p>
+      <div id="links" class="row"></div>
+    </section>
+
+    <section class="card guide-panel">
+      <h2 id="guide-title">Brief</h2>
+      <p><strong>Objective.</strong> <span id="objective"></span></p>
+      <p><strong>This release.</strong> <span id="release"></span></p>
+      <p><strong>Setup.</strong> <span id="setup"></span></p>
+      <p class="muted"><strong>Where to look on Shopify.</strong> <span id="real-world"></span></p>
+      <p class="muted">This maps Northstar's design onto Shopify's architecture; it does not describe known Shopify bugs. Before testing, read Shopify's HackerOne policy and test only assets it lists, on stores and accounts you own.</p>
+    </section>
+
+    <section class="card guide-panel">
+      <h2>Hints</h2>
+      <ol id="hint-list" class="hint-list"></ol>
+      <div class="guide-actions">
+        <button id="unlock-hint" type="button">Unlock hint</button>
+        <button id="show-walkthrough" class="secondary" type="button">Show walkthrough</button>
+      </div>
+      <div id="walkthrough" class="walkthrough" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Verify</h2>
+      <p class="muted">Checks for a takeover of alice (admin) or carol (storefront) since this stage started.</p>
+      <div class="guide-actions">
+        <button id="verify" type="button">Verify takeover</button>
+      </div>
+      <p id="verify-result" class="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>Progress</h2>
+      <table id="progress"></table>
+    </section>
+  </main>
+</body>
+</html>

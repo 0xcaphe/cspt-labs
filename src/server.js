@@ -1,6 +1,12 @@
-import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import {
+  json, send, readCookie, readJson, serveFile, page, asset, htmlDocument, startServer,
+  sessions, liveSession, api,
+} from './http.js';
+import { startNorthstar } from './northstar/index.js';
+import { consoleRoutes } from './northstar/console.js';
+import { guideRoutes } from './guide.js';
 
 // ChainLab is an intentionally vulnerable training app. Bind it to localhost only.
 const MAIN_PORT = Number(process.env.LAB_PORT) || 57463;
@@ -33,7 +39,6 @@ const strictCsp = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-const sessions = new Map();
 let recoveryEmail = 'recovery@example.invalid';
 
 // Stored HTML notes. Level 2 and level 4 land these in an innerHTML sink.
@@ -42,86 +47,6 @@ const vendorNote = `<p>Vendor maintenance window: Saturday 02:00–04:00 UTC.</p
 
 const attackerNote = `<p>Q3 planning notes (shared by a vendor).</p>
 <img src=x alt="" style="display:none" onerror="fetch('/api/account/recovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recoveryEmail:'attacker@evil.invalid'})}).then(r=>r.json()).then(d=>{const b=document.getElementById('xss-banner');if(b){b.hidden=false;b.textContent=(d.error?('XSS ran, but the update failed: '+d.error):('XSS ran as '+d.username+'. Recovery contact changed to '+d.recoveryEmail+' — '+d.flag))+' · document.cookie: ['+document.cookie+']';}})">`;
-
-function json(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(body));
-}
-
-function send(res, status, body = '') {
-  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(body);
-}
-
-function readCookie(req, name) {
-  const header = req.headers.cookie ?? '';
-  for (const part of header.split(';')) {
-    const trimmed = part.trim();
-    if (trimmed.startsWith(`${name}=`)) return decodeURIComponent(trimmed.slice(name.length + 1));
-  }
-  return null;
-}
-
-function liveSession(req, cookieName = 'lab_session') {
-  const session = sessions.get(readCookie(req, cookieName));
-  return session && session.expires > Date.now() ? session : null;
-}
-
-async function readJson(req, res) {
-  const mediaType = String(req.headers['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    req.resume();
-    json(res, 415, { error: 'unsupported_media_type' });
-    return;
-  }
-
-  let size = 0;
-  const chunks = [];
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    size += chunk.length;
-    if (size > 8192) {
-      req.resume();
-      json(res, 413, { error: 'body_too_large' });
-      return;
-    }
-    chunks.push(chunk);
-  }
-
-  let body;
-  try {
-    body = JSON.parse(Buffer.concat(chunks, size).toString('utf8'));
-  } catch {
-    json(res, 400, { error: 'invalid_json' });
-    return;
-  }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    json(res, 400, { error: 'invalid_json' });
-    return;
-  }
-  return body;
-}
-
-function api(handle, { auth = false, body = false } = {}) {
-  return async (req, res) => {
-    if (req.method === 'POST') {
-      const expectedOrigin = `http://${req.headers.host}`;
-      if (req.headers.origin !== expectedOrigin) {
-        req.resume();
-        json(res, 403, { error: 'origin_not_allowed' });
-        return;
-      }
-    }
-    const session = liveSession(req);
-    if (auth && !session) {
-      req.resume();
-      json(res, 401, { error: 'sign_in_required' });
-      return;
-    }
-    const input = body ? await readJson(req, res) : undefined;
-    if (body && input === undefined) return;
-    handle(req, res, session, input);
-  };
-}
 
 function login(_req, res, _session, input) {
   const { username, password } = input;
@@ -309,23 +234,6 @@ function labConfig(_req, res) {
   });
 }
 
-// Deliberately decodes once and then normalizes, modeling an app that trusts
-// an upstream decode. The edge proxy normalizes a different representation.
-function routePath(req) {
-  const parsed = new URL(req.url, 'http://lab.local').pathname;
-  let decoded;
-  try {
-    decoded = decodeURIComponent(parsed);
-  } catch {
-    return parsed;
-  }
-  try {
-    return new URL(decoded, 'http://lab.local').pathname;
-  } catch {
-    return parsed;
-  }
-}
-
 function echoHeaders(req, res) {
   json(res, 200, {
     host: req.headers.host ?? null,
@@ -381,36 +289,11 @@ function coopPage(_req, res) {
   res.end(contents.replace('__COOP_TOKEN__', randomBytes(8).toString('hex')));
 }
 
-function serveFile(res, file, type, headers = {}) {
-  let contents;
-  try {
-    contents = readFileSync(new URL(`../public/${file}`, import.meta.url));
-  } catch {
-    send(res, 404, 'Not found');
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', ...headers });
-  res.end(contents);
-}
-
-function page(file, headers = {}) {
-  return (_req, res) => serveFile(res, file, 'text/html', headers);
-}
-
-function asset(file, type) {
-  return (_req, res) => serveFile(res, file, type);
-}
-
-function htmlDocument(body) {
-  return (_req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(body);
-  };
-}
-
 const mainRoutes = new Map([
   ['GET /health', (_req, res) => send(res, 200, 'ok')],
   ['GET /', page('index.html')],
+  ...consoleRoutes,
+  ...guideRoutes,
   ['GET /level1', page('level1.html')],
   ['GET /level2', page('level2.html')],
   ['GET /level3', page('level3.html')],
@@ -956,30 +839,7 @@ const saasRoutes = new Map([
   ['GET /api/v1/me', saasTokenMe],
 ]);
 
-function startServer(routes, port, label, beforeRoute, fallback) {
-  const server = createServer(async (req, res) => {
-    try {
-      const rawPath = new URL(req.url, 'http://lab.local').pathname;
-      if (beforeRoute && beforeRoute(req, res, rawPath)) return;
-      const pathname = routePath(req);
-      const handler = routes.get(`${req.method} ${pathname}`);
-      if (!handler) {
-        if (fallback && fallback(req, res, pathname)) return;
-        send(res, 404, 'Not found');
-        return;
-      }
-      await handler(req, res);
-    } catch (error) {
-      console.error(error);
-      if (!res.headersSent) send(res, 500, 'Internal error');
-      else res.destroy();
-    }
-  });
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`${label} listening on http://localhost:${port}`);
-  });
-}
-
 startServer(mainRoutes, MAIN_PORT, 'ChainLab', hard1Gate);
 startServer(siblingRoutes, SIBLING_PORT, 'ChainLab sibling');
 startServer(saasRoutes, SAAS_PORT, 'Harbor SaaS', null, saasFallback);
+startNorthstar();

@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 9 · COOP isolation · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/coop.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop" aria-current="page">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -58,20 +60,7 @@ window.open(url.href, 'chainlab-help', 'popup,width=480,height=360');
       <p class="muted">COOP is per-response. The client check sees encoded slashes as path text; the server decodes them before routing, as in H1.</p>
     </details>
 
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>Open <code>chat</code> first. The popup reports that its opener is null — COOP did its job.</li>
-        <li>The header protects only the document that sends it. The legacy route does not send it.</li>
-        <li>Traverse to <code>/compat/help</code> with encoded slashes so the URL check still sees <code>/help/</code>.</li>
-      </ol>
-    </details>
-
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>..%2fcompat%2fhelp</code></p>
-      <p>The popup loads the legacy help page without COOP, keeps <code>window.opener</code>, reads the token from this window and writes the flag into the status above.</p>
-    </details>
+    <section class="card guide-panel" id="guide" data-level="coop"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

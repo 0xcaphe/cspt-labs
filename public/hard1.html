@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>H1 · Layered path checks · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/hard1.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard" aria-current="page">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -77,20 +79,7 @@ if (rawPath.startsWith('/api/docs-h1/')) {
       <p class="muted">The browser does not treat <code>%2f</code> as a path separator. The server does after decoding.</p>
     </details>
 
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>The client check is on the URL parser's <code>pathname</code>, where encoded slashes are still text.</li>
-        <li>The server decodes percent escapes after its raw-prefix gate, then normalizes dot segments.</li>
-        <li>Encode the slashes, not the dots.</li>
-      </ol>
-    </details>
-
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>..%2finternal%2fhard-secret</code></p>
-      <p>The client pathname is <code>/api/docs-h1/..%2finternal%2fhard-secret</code> and passes. The server decodes to <code>/api/docs-h1/../internal/hard-secret</code> and routes to <code>/api/internal/hard-secret</code>.</p>
-    </details>
+    <section class="card guide-panel" id="guide" data-level="hard1"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

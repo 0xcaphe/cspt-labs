@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 4 · CSPT to XSS to ATO · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/level4.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -71,19 +73,8 @@ preview.innerHTML = await response.text();
 // Requests from this page carry the signed-in session cookie.</pre>
       <p class="muted">Two sinks: the request path and the HTML insertion. The stored note supplies the script that acts on the account.</p>
     </details>
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>Identify the CSPT sink: <code>/api/cards/&lt;name&gt;</code>.</li>
-        <li>The stored note <code>/api/notes/attacker-card</code> is public HTML and reachable by traversal.</li>
-        <li>Its handler POSTs to <code>/api/account/recovery</code> with the victim's cookies. Goal: recovery contact = <code>attacker@evil.invalid</code>.</li>
-      </ol>
-    </details>
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Sign in as <code>alice</code> / <code>alice</code>, then load <code>../notes/attacker-card</code>.</p>
-      <p>Click <strong>Refresh account</strong> to read the changed recovery contact.</p>
-    </details>
+
+    <section class="card guide-panel" id="guide" data-level="level4"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

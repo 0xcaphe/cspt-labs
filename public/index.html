@@ -22,6 +22,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -34,7 +35,7 @@
       <ul>
         <li><strong>Request log</strong> — records the string the client built and the normalized URL that was requested. A report request leaving <code>/api/docs/</code> for <code>/api/internal/</code> is the evidence you are looking for.</li>
         <li><strong>Review the client source</strong> — the exact sink, so you can identify where input becomes a request path.</li>
-        <li><strong>Hints</strong> and <strong>Solution</strong> — collapsible. Try the level before opening the solution.</li>
+        <li><strong>Guide</strong> — every level has a guide panel. Unlock up to three hints one at a time, each more specific than the last, then reveal the full walkthrough with the payload, root cause and fix.</li>
       </ul>
       <p class="muted">Level 4 signs in with <code>alice</code> / <code>alice</code> (an <code>admin</code> / <code>admin</code> account also exists). Restart the container to reset account state.</p>
     </section>
@@ -98,6 +99,11 @@
         <span class="chip">Hard track</span>
         <h2>Layered defenses</h2>
         <p class="muted">What targets look like after the basics are patched: resolved-path checks, CSP, HttpOnly, Origin checks and re-auth.</p>
+      </a>
+      <a class="level-link" href="/northstar">
+        <span class="chip">Track</span>
+        <h2>Northstar Commerce</h2>
+        <p class="muted">Six CSPT chains to account takeover on a merchant platform, each with an S0–S3 defense ladder, plus a boss.</p>
       </a>
       <a class="level-link" href="/fixes">
         <span class="chip">Guide</span>

@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Level 2 · CSPT into an HTML sink · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/level2.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <a href="/coop">9 · COOP</a>
       <a href="/level10">10 · Redirect</a>
       <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
       <a href="/fixes">Fixes</a>
     </nav>
   </header>
@@ -53,19 +55,8 @@ const response = await fetch(attempted);
 preview.innerHTML = await response.text();   // HTML sink</pre>
       <p class="muted">Traversal changes which endpoint answers. The sink is <code>innerHTML</code>: markup becomes live DOM.</p>
     </details>
-    <details class="card">
-      <summary>Hints</summary>
-      <ol>
-        <li>Your value is a path segment under <code>/api/templates/</code>.</li>
-        <li>Another endpoint stores rendered HTML notes: <code>/api/notes/vendor-update</code>.</li>
-        <li>Markup inserted with <code>innerHTML</code> does not run <code>&lt;script&gt;</code> tags, but error handlers on elements do run.</li>
-      </ol>
-    </details>
-    <details class="card">
-      <summary>Solution</summary>
-      <p>Input: <code>../notes/vendor-update</code></p>
-      <p>The client requests <code>/api/notes/vendor-update</code>. The note contains an image whose error handler fetches the level flag and displays it.</p>
-    </details>
+
+    <section class="card guide-panel" id="guide" data-level="level2"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

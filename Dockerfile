@@ -5,5 +5,5 @@ COPY package.json ./
 COPY src ./src
 COPY public ./public
 USER node
-EXPOSE 57463 57464 57466
+EXPOSE 57463 57464 57466 57467 57470 57471 57472
 CMD ["npm", "start"]
