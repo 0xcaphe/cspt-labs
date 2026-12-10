@@ -46,7 +46,11 @@
     objective,
     hintList,
     hintEmpty,
-    el('div', { className: 'guide-actions' }, [unlockButton, walkthroughButton]),
+    el('div', { className: 'guide-actions' }, [
+      unlockButton,
+      walkthroughButton,
+      el('a', { className: 'chip', href: `/tracker?item=${encodeURIComponent(level)}`, text: 'Log a session' }),
+    ]),
     status,
     walkthrough,
   );

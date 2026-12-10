@@ -80,7 +80,11 @@ Choose v1, v2 or v3 on the login page. The note under the selector states what t
 
 The app has HttpOnly sessions, Origin checks, CSP, tenant checks on the current API, and a password-protected modern recovery endpoint. The legacy `v1` routes and the token endpoint are the weaknesses.
 
-## Northstar Commerce track
+## Practice tracker
+
+Open http://localhost:57463/tracker (also linked from every guide panel and the Northstar console). It records hints and walkthroughs from every guide, and verified Northstar flags, automatically; you log time, notes and status (to do / started / solved / reviewed) yourself. Progress is saved to `data/progress.json`, which Docker bind-mounts, so it survives restarts and rebuilds. `data/` is git-ignored; use **Export PROGRESS.md** on the tracker page to keep a snapshot in the repo. The e2e suite sends `X-Practice-Tracker: off` so test runs never touch your log.
+
+$1
 
 A black-box merchant platform: admin SPA, embedded apps over a postMessage bridge, Partner ID OAuth sign-in, and a storefront behind a CDN. Six CSPT chains end in account takeover, each with a defense ladder S0–S3 (S3 is the fixed release), plus a boss mode where every chain is at S3.
 

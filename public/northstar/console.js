@@ -85,6 +85,7 @@
       walk.hidden = true;
       $('#show-walkthrough').disabled = false;
     }
+    $('#log-session').href = `/tracker?item=${encodeURIComponent(state.trackerItem)}`;
 
     const host = location.hostname;
     const links = [

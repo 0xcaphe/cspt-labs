@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ChainLab · Practice tracker</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/tracker.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Traverse</a>
+      <a href="/level2">2 · Chain to XSS</a>
+      <a href="/level3">3 · Bypass</a>
+      <a href="/level4">4 · To ATO</a>
+      <a href="/level5">5 · Defended</a>
+      <a href="/cookies">6 · Cookies</a>
+      <a href="/cookies/defended">7 · Cookie fix</a>
+      <a href="/proxy">8 · Proxy</a>
+      <a href="/coop">9 · COOP</a>
+      <a href="/level10">10 · Redirect</a>
+      <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
+      <a href="/tracker" aria-current="page">Tracker</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Your practice log</p>
+    <h1>Practice tracker</h1>
+    <p class="lead">Hints, walkthroughs and verified Northstar flags are recorded automatically. Log time and notes after each session, and mark a level <strong>reviewed</strong> once you can redo it without hints and explain the fix.</p>
+    <p id="persist-warning" class="banner" hidden></p>
+
+    <div id="summary" class="grid tracker-summary"></div>
+
+    <section class="card">
+      <h2>Last 14 days</h2>
+      <div id="activity" class="activity-bars" aria-label="Minutes practised per day"></div>
+    </section>
+
+    <section class="card" id="log">
+      <h2>Log a session</h2>
+      <div class="row">
+        <label>Level or stage
+          <select id="log-item"></select>
+        </label>
+        <label>Minutes
+          <input id="log-minutes" type="number" min="0" max="600" step="5" value="30">
+        </label>
+        <label>Status
+          <select id="log-status">
+            <option value="">Keep current</option>
+            <option value="started">Started</option>
+            <option value="solved">Solved</option>
+            <option value="reviewed">Reviewed</option>
+          </select>
+        </label>
+      </div>
+      <label>Notes (what worked, what blocked you, what to retry)
+        <textarea id="log-note" rows="3" maxlength="2000"></textarea>
+      </label>
+      <div class="guide-actions">
+        <button id="log-save" type="button">Save session</button>
+        <a class="chip" href="/api/tracker/export.md">Export PROGRESS.md</a>
+      </div>
+      <p id="log-result" class="status"></p>
+    </section>
+
+    <div id="tracks"></div>
+  </main>
+</body>
+</html>

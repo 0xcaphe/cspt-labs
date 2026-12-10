@@ -7,6 +7,7 @@ import {
 import { startNorthstar } from './northstar/index.js';
 import { consoleRoutes } from './northstar/console.js';
 import { guideRoutes } from './guide.js';
+import { trackerRoutes } from './tracker.js';
 
 // ChainLab is an intentionally vulnerable training app. Bind it to localhost only.
 const MAIN_PORT = Number(process.env.LAB_PORT) || 57463;
@@ -294,6 +295,7 @@ const mainRoutes = new Map([
   ['GET /', page('index.html')],
   ...consoleRoutes,
   ...guideRoutes,
+  ...trackerRoutes,
   ['GET /level1', page('level1.html')],
   ['GET /level2', page('level2.html')],
   ['GET /level3', page('level3.html')],

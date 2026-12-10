@@ -19,7 +19,8 @@ const FLAGS = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
-const http = await request.newContext();
+// Opt out of the practice tracker so scripted solves never reach the user's log.
+const http = await request.newContext({ extraHTTPHeaders: { 'X-Practice-Tracker': 'off' } });
 const contexts = [];
 
 async function newContext() {

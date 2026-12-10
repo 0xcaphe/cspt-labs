@@ -1,4 +1,5 @@
 import { json, api, asset } from './http.js';
+import { trackHint, trackWalkthrough } from './tracker.js';
 
 // Guide text is plain text. Backtick spans mark inline code; the widget renders
 // them as <code> elements with textContent, never as HTML.
@@ -301,12 +302,14 @@ export const guideRoutes = [
   })],
   ...Object.keys(LEVEL_GUIDES).flatMap(id => [
     [`GET /api/guide/${id}`, (_req, res) => json(res, 200, guideState(id))],
-    [`POST /api/guide/${id}/hints`, api((_req, res) => {
+    [`POST /api/guide/${id}/hints`, api((req, res) => {
       update(id, state => ({ ...state, hints: Math.min(TOTAL_HINTS, state.hints + 1) }));
+      trackHint(req, id, progress.get(id).hints);
       json(res, 200, guideState(id));
     })],
-    [`POST /api/guide/${id}/walkthrough`, api((_req, res) => {
+    [`POST /api/guide/${id}/walkthrough`, api((req, res) => {
       update(id, state => ({ ...state, walkthrough: true }));
+      trackWalkthrough(req, id);
       json(res, 200, guideState(id));
     })],
   ]),

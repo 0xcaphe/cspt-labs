@@ -1,6 +1,7 @@
 import { json, page, asset, api } from '../http.js';
 import { GUIDE } from './guide.js';
 import { lab, labKey, setStage, verify, CHAINS, PUBLIC_PORTS } from './state.js';
+import { northstarItem, trackHint, trackWalkthrough, trackSolved } from '../tracker.js';
 
 function statePayload() {
   const key = labKey();
@@ -11,6 +12,7 @@ function statePayload() {
     focus: lab.focus,
     stage: lab.stage,
     stageSetAt: lab.stageSetAt,
+    trackerItem: northstarItem(lab.focus, lab.stage),
     chains: [
       ...CHAINS.map((id) => ({ id, title: GUIDE[id].title, stages: 4 })),
       { id: 'boss', title: GUIDE.boss.title, stages: 1 },
@@ -42,14 +44,20 @@ export const consoleRoutes = [
     }
     json(res, 200, statePayload());
   }, { body: true })],
-  ['POST /api/northstar/hints', api((_req, res) => {
+  ['POST /api/northstar/hints', api((req, res) => {
     const key = labKey();
     lab.hints.set(key, Math.min(3, (lab.hints.get(key) ?? 0) + 1));
+    trackHint(req, northstarItem(lab.focus, lab.stage), lab.hints.get(key));
     json(res, 200, statePayload());
   })],
-  ['POST /api/northstar/walkthrough', api((_req, res) => {
+  ['POST /api/northstar/walkthrough', api((req, res) => {
     lab.walkthroughs.add(labKey());
+    trackWalkthrough(req, northstarItem(lab.focus, lab.stage));
     json(res, 200, statePayload());
   })],
-  ['GET /api/northstar/verify', (_req, res) => json(res, 200, verify())],
+  ['GET /api/northstar/verify', (req, res) => {
+    const result = verify();
+    if (result.solved) trackSolved(req, northstarItem(lab.focus, lab.stage), result.flag);
+    json(res, 200, result);
+  }],
 ];

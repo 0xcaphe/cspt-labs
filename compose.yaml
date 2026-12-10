@@ -7,6 +7,8 @@ services:
       - "127.0.0.1:57466:57466"
       - "127.0.0.1:57470:57470"
       - "127.0.0.1:57471:57471"
+    volumes:
+      - ./data:/app/data
     environment:
       LAB_PORT: "57463"
       LAB_SIBLING_PORT: "57464"
