@@ -150,5 +150,12 @@
     }
   });
 
+  const paused = $('#tracking-paused');
+  paused.checked = localStorage.getItem('chainlab.tracking') === 'off';
+  paused.addEventListener('change', () => {
+    if (paused.checked) localStorage.setItem('chainlab.tracking', 'off');
+    else localStorage.removeItem('chainlab.tracking');
+  });
+
   fetch('/api/tracker').then((r) => r.json()).then(render);
 })();

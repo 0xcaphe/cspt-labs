@@ -7,12 +7,16 @@ const browser = await chromium.launch({ args: ['--no-sandbox'] });
 
 try {
   const context = await browser.newContext();
+  // Keep scripted solves out of the user's practice tracker.
+  await context.addInitScript(() => localStorage.setItem('chainlab.tracking', 'off'));
   const page = await context.newPage();
 
   // Level 1 — path traversal reaches the internal API.
   await page.goto(`${base}/level1?doc=${encodeURIComponent('../internal/invoice-audit')}`);
   await page.waitForFunction(() => /LAB\{/.test(document.querySelector('#output').textContent));
   assert.match(await page.textContent('#log'), /\/api\/internal\/invoice-audit/);
+  // The guide panel spots the revealed flag and marks the level complete.
+  await page.waitForFunction(() => document.querySelector('#guide-solved:not([hidden])')?.textContent.includes('LAB{cspt-internal-api-read}'));
   console.log('level1 ok:', (await page.textContent('#output')).trim());
 
   // Level 2 — traversal into stored HTML executes in the app origin.

@@ -8,6 +8,7 @@ import { startNorthstar } from './northstar/index.js';
 import { consoleRoutes } from './northstar/console.js';
 import { guideRoutes } from './guide.js';
 import { trackerRoutes } from './tracker.js';
+import { FLAGS } from './flags.js';
 
 // ChainLab is an intentionally vulnerable training app. Bind it to localhost only.
 const MAIN_PORT = Number(process.env.LAB_PORT) || 57463;
@@ -17,18 +18,6 @@ const ACCOUNTS = new Map([
   ['alice', 'alice'],
   ['admin', 'admin'],
 ]);
-const FLAGS = {
-  level1: 'LAB{cspt-internal-api-read}',
-  level2: 'LAB{cspt-to-dom-xss}',
-  level3: 'LAB{cspt-encoded-dots-bypass}',
-  level4: 'LAB{cspt-xss-to-account-takeover}',
-  proxy: 'LAB{cspt-proxy-double-decode}',
-  hard1: 'LAB{cspt-encoded-slash-check}',
-  hard2: 'LAB{cspt-jsonp-script-gadget}',
-  hard3: 'LAB{cspt-legacy-endpoint-ato}',
-  coop: 'LAB{cspt-coop-opener}',
-  redirect: 'LAB{cspt-open-redirect-xss}',
-};
 
 const strictCsp = [
   "default-src 'self'",
@@ -167,7 +156,7 @@ function cookieLogin(req, res, _session, input) {
   }
   const supplied = readCookie(req, 'lab_session');
   const id = supplied ?? randomBytes(24).toString('hex');
-  sessions.set(id, { username, expires: Date.now() + SESSION_SECONDS * 1000 });
+  sessions.set(id, { username, expires: Date.now() + SESSION_SECONDS * 1000, fixed: Boolean(supplied) });
   if (supplied) {
     res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
   } else {
@@ -225,6 +214,8 @@ function sessionCheck(req, res) {
     sessionId: id,
     authenticated: Boolean(live),
     username: live ? session.username : null,
+    // Proof of the takeover: the attacker's planted ID now carries the victim's login.
+    ...(live && session.fixed ? { flag: FLAGS.cookies } : {}),
   });
 }
 

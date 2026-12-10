@@ -21,10 +21,15 @@
     return frag;
   }
 
+  // Tracking can be paused per browser from the tracker page.
+  const trackingOff = localStorage.getItem('chainlab.tracking') === 'off';
+
   async function call(method, path, body) {
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    if (trackingOff) headers['X-Practice-Tracker'] = 'off';
     const response = await fetch(path, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+      headers,
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await response.json();
@@ -147,13 +152,48 @@
     render(await call('POST', '/api/northstar/walkthrough'));
   });
 
+  function showResult(result) {
+    const target = $('#verify-result');
+    if (result.solved) {
+      target.replaceChildren(
+        document.createTextNode(`Takeover confirmed (${result.username} via ${result.via}). `),
+        el('span', result.flag, 'flag-chip'),
+        document.createTextNode(trackingOff ? ' Tracking is paused in this browser.' : ' Saved to your tracker.'),
+      );
+    } else {
+      target.textContent = 'No takeover observed since this stage started.';
+    }
+  }
+
+  // Watch the current attempt: a stage restarted after an earlier solve is watched again.
+  let confirmedFor = null;
+
   $('#verify').addEventListener('click', async () => {
     const result = await call('GET', '/api/northstar/verify');
-    $('#verify-result').textContent = result.solved
-      ? `Takeover confirmed (${result.username} via ${result.via}). Flag: ${result.flag}`
-      : 'No takeover observed since this stage started.';
+    if (result.solved) confirmedFor = state.stageSetAt;
+    showResult(result);
     await refresh();
   });
+
+  // Check for the takeover in the background so you see it as soon as it happens.
+  setInterval(async () => {
+    if (!state || document.hidden) return;
+    // Pick up a stage started from another tab without clobbering this page's selects.
+    const latest = await call('GET', '/api/northstar/state');
+    if (latest.stageSetAt !== state.stageSetAt) render(latest);
+    if (confirmedFor === state.stageSetAt) {
+      $('#watch-status').textContent = 'Stage complete.';
+      return;
+    }
+    $('#watch-status').textContent = 'Watching for a takeover (checks every 4 seconds)…';
+    const result = await call('GET', '/api/northstar/verify');
+    if (result.solved) {
+      confirmedFor = state.stageSetAt;
+      showResult(result);
+      await refresh();
+      $('#watch-status').textContent = 'Stage complete.';
+    }
+  }, 4000);
 
   refresh();
 })();

@@ -68,11 +68,15 @@ function record(id) {
   return records.get(id);
 }
 
+export function progressOf(id) {
+  return records.get(id) ?? EMPTY;
+}
+
 function touch(r) {
   if (r.status === 'todo') r.status = 'started';
 }
 
-// Automated runs (test/northstar.e2e.mjs) send `X-Practice-Tracker: off` so
+// Automated runs and browsers with tracking paused send `X-Practice-Tracker: off` so
 // scripted solves never land in your log.
 function skip(req) {
   return req.headers['x-practice-tracker'] === 'off';

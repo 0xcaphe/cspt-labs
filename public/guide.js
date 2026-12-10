@@ -38,12 +38,26 @@
   unlockButton.disabled = true;
   walkthroughButton.disabled = true;
 
+  // Completion: submit the flag (or let the widget spot it on the page), or
+  // confirm the defense held on levels without a flag.
+  const trackingOff = localStorage.getItem('chainlab.tracking') === 'off';
+  const solvedLine = el('p', { className: 'guide-solved', id: 'guide-solved', role: 'status' });
+  const flagInput = el('input', { id: 'flag-input', placeholder: 'LAB{…}', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Flag' });
+  const flagSubmit = el('button', { id: 'flag-submit', type: 'submit', text: 'Submit flag' });
+  const flagForm = el('form', { className: 'guide-flag' }, [flagInput, flagSubmit]);
+  const confirmButton = el('button', { id: 'confirm-defense', type: 'button', className: 'secondary', text: 'Mark defense confirmed' });
+  const completion = el('div', { className: 'guide-completion' }, [solvedLine, flagForm, confirmButton]);
+  solvedLine.hidden = true;
+  flagForm.hidden = true;
+  confirmButton.hidden = true;
+
   panel.replaceChildren(
     el('div', { className: 'guide-head' }, [
       el('h2', { text: 'Guide' }),
       el('span', { className: 'chip', text: 'Hints → walkthrough' }),
     ]),
     objective,
+    completion,
     hintList,
     hintEmpty,
     el('div', { className: 'guide-actions' }, [
@@ -89,18 +103,78 @@
     walkthroughButton.disabled = false;
     if (state.walkthrough) renderWalkthrough(state.walkthrough);
     else walkthrough.hidden = true;
+
+    solvedLine.hidden = !state.solved;
+    if (state.solved) {
+      const saved = trackingOff ? 'tracking is paused in this browser' : 'saved to your tracker';
+      solvedLine.replaceChildren(
+        el('span', { className: 'flag-chip', text: state.flag ?? 'Defense confirmed' }),
+        el('span', { text: ` Level complete — ${saved}.` }),
+      );
+    }
+    flagForm.hidden = state.solved || state.completion !== 'flag';
+    confirmButton.hidden = state.solved || state.completion !== 'confirm';
   }
 
-  async function call(path, method = 'GET') {
+  async function call(path, method = 'GET', body) {
     status.textContent = '';
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (trackingOff && method !== 'GET') headers['X-Practice-Tracker'] = 'off';
     try {
-      const response = await fetch(path, { method });
+      const response = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      render(await response.json());
+      const data = await response.json();
+      render(data);
+      return data;
     } catch (error) {
       status.textContent = `Guide unavailable: ${error.message}`;
+      return null;
     }
   }
+
+  async function submitFlag(flag, { auto = false } = {}) {
+    const result = await call(`${base}/submit`, 'POST', { flag });
+    if (!result) return;
+    if (result.correct) {
+      status.textContent = auto ? 'Flag detected on the page — level complete.' : 'Correct flag — level complete.';
+      solvedLine.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else if (!auto) {
+      status.textContent = 'That is not the flag for this level.';
+    }
+  }
+
+  flagForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (flagInput.value.trim()) void submitFlag(flagInput.value);
+  });
+  confirmButton.addEventListener('click', () => {
+    if (confirm('Mark this defended level as confirmed? Do it once your attack from the earlier level no longer works here.')) {
+      void call(`${base}/complete`, 'POST');
+    }
+  });
+
+  // Watch the page (outside this panel) for a flag the exploit revealed.
+  const tried = new Set();
+  function scanForFlag() {
+    if (!state || state.solved || state.completion !== 'flag') return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: node => (panel.contains(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const [flag] of node.data.matchAll(/LAB\{[a-z0-9-]+\}/g)) {
+        if (tried.has(flag)) continue;
+        tried.add(flag);
+        void submitFlag(flag, { auto: true });
+        return;
+      }
+    }
+  }
+  let scanTimer = null;
+  new MutationObserver(() => {
+    clearTimeout(scanTimer);
+    scanTimer = setTimeout(scanForFlag, 250);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   unlockButton.addEventListener('click', () => { void call(`${base}/hints`, 'POST'); });
   walkthroughButton.addEventListener('click', () => {
@@ -109,5 +183,5 @@
     void call(`${base}/walkthrough`, 'POST');
   });
 
-  void call(base);
+  void call(base).then(scanForFlag);
 })();

@@ -1,5 +1,6 @@
 import { json, api, asset } from './http.js';
-import { trackHint, trackWalkthrough } from './tracker.js';
+import { trackHint, trackWalkthrough, trackSolved, progressOf } from './tracker.js';
+import { FLAGS } from './flags.js';
 
 // Guide text is plain text. Backtick spans mark inline code; the widget renders
 // them as <code> elements with textContent, never as HTML.
@@ -107,7 +108,7 @@ export const LEVEL_GUIDES = {
 
   cookies: {
     title: 'Level 6 · Cookie planting and session fixation',
-    objective: 'From the sibling app on `localhost:57464`, choose a session ID before alice signs in here, then use that same ID as alice.',
+    objective: 'From the sibling app on `localhost:57464`, choose a session ID before alice signs in here, then use that same ID as alice. The sibling\'s session check shows a flag once the planted ID is signed in; submit it here.',
     hints: [
       'Cookies are scoped to a host, not a port. What can the sibling app on the same host do to this app\'s cookies?',
       'Review the vulnerable login: it adopts whatever session ID arrives in `lab_session` instead of minting a new one.',
@@ -275,9 +276,29 @@ export const LEVEL_GUIDES = {
 const TOTAL_HINTS = 3;
 const progress = new Map(); // level id -> { hints: 0..3, walkthrough: boolean }
 
+// Levels with a flag complete by submitting it (or by the widget spotting it on
+// the page). Defended levels have no flag: you confirm the defense held.
+const LEVEL_FLAGS = {
+  level1: FLAGS.level1,
+  level2: FLAGS.level2,
+  level3: FLAGS.level3,
+  level4: FLAGS.level4,
+  level5: null,
+  cookies: FLAGS.cookies,
+  'cookies-defended': null,
+  proxy: FLAGS.proxy,
+  coop: FLAGS.coop,
+  level10: FLAGS.redirect,
+  hard1: FLAGS.hard1,
+  hard2: FLAGS.hard2,
+  hard3: FLAGS.hard3,
+};
+
 function guideState(id) {
   const guide = LEVEL_GUIDES[id];
   const state = progress.get(id) ?? { hints: 0, walkthrough: false };
+  const tracked = progressOf(id);
+  const solved = tracked.status === 'solved' || tracked.status === 'reviewed';
   return {
     id,
     title: guide.title,
@@ -286,6 +307,9 @@ function guideState(id) {
     totalHints: TOTAL_HINTS,
     hints: guide.hints.slice(0, state.hints),
     walkthrough: state.walkthrough ? guide.walkthrough : null,
+    completion: LEVEL_FLAGS[id] ? 'flag' : 'confirm',
+    solved,
+    flag: solved ? tracked.flag : null,
   };
 }
 
@@ -311,6 +335,25 @@ export const guideRoutes = [
       update(id, state => ({ ...state, walkthrough: true }));
       trackWalkthrough(req, id);
       json(res, 200, guideState(id));
+    })],
+    [`POST /api/guide/${id}/submit`, api((req, res, _session, input) => {
+      const expected = LEVEL_FLAGS[id];
+      const submitted = typeof input.flag === 'string' ? input.flag.trim() : '';
+      if (!expected) {
+        json(res, 400, { error: 'no_flag_for_level' });
+        return;
+      }
+      const correct = submitted === expected;
+      if (correct) trackSolved(req, id, expected);
+      json(res, 200, { ...guideState(id), correct, ...(correct ? { solved: true, flag: expected } : {}) });
+    }, { body: true })],
+    [`POST /api/guide/${id}/complete`, api((req, res) => {
+      if (LEVEL_FLAGS[id]) {
+        json(res, 400, { error: 'submit_the_flag' });
+        return;
+      }
+      trackSolved(req, id, null);
+      json(res, 200, { ...guideState(id), solved: true });
     })],
   ]),
 ];

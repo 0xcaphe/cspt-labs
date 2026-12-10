@@ -14,7 +14,7 @@ check.addEventListener('click', () => {
     const response = await fetch('/api/session-check');
     const data = await response.json();
     const identity = data.authenticated ? `authenticated as ${data.username}` : 'not authenticated';
-    checkResult.textContent = `session ${data.sessionId ?? '(none)'} → ${identity}`;
+    checkResult.textContent = `session ${data.sessionId ?? '(none)'} → ${identity}${data.flag ? ` — ${data.flag}` : ''}`;
   })();
 });
 

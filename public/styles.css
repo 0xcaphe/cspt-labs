@@ -327,6 +327,13 @@ tbody tr:last-child td { border-bottom: 0; }
 .guide-head .chip { margin: 0; }
 .guide-objective { margin: .6rem 0 .2rem; }
 .guide-status:empty { display: none; }
+.guide-completion { margin: .7rem 0 0; }
+.guide-flag { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0; }
+.guide-flag input { flex: 1 1 16rem; margin: 0; font-family: var(--mono); }
+.guide-solved { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; padding: .55rem .75rem; border: 1px solid var(--ok-line); border-radius: .6rem; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.ns-watch { color: var(--muted); font-size: .9rem; }
+.tracking-toggle { display: flex; align-items: center; gap: .5rem; margin: .4rem 0 1rem; font-weight: 500; color: var(--muted); }
+.tracking-toggle input { margin: 0; }
 .hint-list { list-style: none; counter-reset: hint; margin: .8rem 0 0; padding: 0; display: grid; gap: .55rem; }
 .hint-list li {
   counter-increment: hint;

@@ -82,9 +82,11 @@ The app has HttpOnly sessions, Origin checks, CSP, tenant checks on the current 
 
 ## Practice tracker
 
-Open http://localhost:57463/tracker (also linked from every guide panel and the Northstar console). It records hints and walkthroughs from every guide, and verified Northstar flags, automatically; you log time, notes and status (to do / started / solved / reviewed) yourself. Progress is saved to `data/progress.json`, which Docker bind-mounts, so it survives restarts and rebuilds. `data/` is git-ignored; use **Export PROGRESS.md** on the tracker page to keep a snapshot in the repo. The e2e suite sends `X-Practice-Tracker: off` so test runs never touch your log.
+**Knowing you finished:** each level guide has a **Submit flag** box and also watches the page, so a `LAB{…}` flag your exploit reveals completes the level on its own. Level 6 shows its flag on the sibling app's session check; submit it in the Level 6 guide. Defended levels (5 and 7) have **Mark defense confirmed**. The Northstar console checks for a takeover every few seconds while open and shows the flag the moment it lands. Every completion is saved to the tracker.
 
-$1
+Open http://localhost:57463/tracker (also linked from every guide panel and the Northstar console). It records hints and walkthroughs from every guide, and verified Northstar flags, automatically; you log time, notes and status (to do / started / solved / reviewed) yourself. Progress is saved to `data/progress.json`, which Docker bind-mounts, so it survives restarts and rebuilds. `data/` is git-ignored; use **Export PROGRESS.md** on the tracker page to keep a snapshot in the repo. Tick **Pause automatic tracking** on the tracker page to keep demos or replays out of your log; the e2e suite pauses tracking the same way.
+
+## Northstar Commerce track
 
 A black-box merchant platform: admin SPA, embedded apps over a postMessage bridge, Partner ID OAuth sign-in, and a storefront behind a CDN. Six CSPT chains end in account takeover, each with a defense ladder S0–S3 (S3 is the fixed release), plus a boss mode where every chain is at S3.
 
