@@ -1,214 +1,12 @@
 import { json, api, asset } from './http.js';
 import { trackHint, trackWalkthrough, trackSolved, progressOf } from './tracker.js';
 import { FLAGS } from './flags.js';
+import { LEDGER_GUIDES } from './ledger/guides.js';
 
 // Guide text is plain text. Backtick spans mark inline code; the widget renders
 // them as <code> elements with textContent, never as HTML.
 export const LEVEL_GUIDES = {
-  level1: {
-    title: 'Level 1 · Identify and trigger CSPT',
-    objective: 'Make the invoice viewer request an internal API route it was never meant to reach, and read the training marker it returns.',
-    hints: [
-      'Load `invoice-1001` and compare your input with the path in the request log. Where does your value end up?',
-      'Your value becomes a path segment under `/api/docs/`. A `..` segment removes the preceding segment when the browser resolves the URL, before the request is sent.',
-      'The shipped bundle (`/assets/bundle.js` and its source map) lists the API surface. Search for `/api/internal/`; one route is a legacy billing audit endpoint.',
-    ],
-    walkthrough: {
-      steps: [
-        'Open `/assets/bundle.js.map` and search the original modules for `/api/`. Besides `/api/docs/`, the client lists several `/api/internal/` routes; the legacy billing audit endpoint is `/api/internal/invoice-audit` (not every listed route still exists).',
-        'Enter `../internal/invoice-audit` as the document name and load it. The client builds `/api/docs/../internal/invoice-audit`.',
-        'The browser resolves the dot segment, so the request log shows `/api/internal/invoice-audit` as the requested path. The response contains the billing audit records and the training marker.',
-      ],
-      payload: '../internal/invoice-audit',
-      rootCause: 'User input is concatenated into a fetch path. URL resolution happens inside the browser, so `..` changes which endpoint answers.',
-      fix: 'Map known document names to fixed API paths and reject everything else; enforce the same allowlist on the server against the path it routes.',
-    },
-  },
-
-  level2: {
-    title: 'Level 2 · CSPT into an HTML sink',
-    objective: 'Reach a stored note through the template loader and get its markup to execute in the app origin.',
-    hints: [
-      'Two sinks matter here: the request path and what happens to the response. Review the client source.',
-      'The response is inserted with `innerHTML`. Another endpoint stores rendered HTML notes: `/api/notes/vendor-update`.',
-      'Markup inserted with `innerHTML` does not run `<script>` tags, but error handlers on elements do. Traverse one level up from `/api/templates/` into `notes/`.',
-    ],
-    walkthrough: {
-      steps: [
-        'Load `welcome` to confirm the template loader inserts the response as HTML.',
-        'Enter `../notes/vendor-update`. The client requests `/api/templates/../notes/vendor-update`, which the browser resolves to `/api/notes/vendor-update`.',
-        'The note contains an image whose `onerror` handler fetches the level flag and writes it into the banner, proving script execution in the app origin.',
-      ],
-      payload: '../notes/vendor-update',
-      rootCause: 'A traversable fetch path feeds an `innerHTML` sink, so any reachable endpoint that returns HTML becomes script execution.',
-      fix: 'Serve JSON and render it with `textContent`; if HTML is required, sanitize server-side with a maintained library and add a strict CSP. Also allowlist the template names.',
-    },
-  },
-
-  level3: {
-    title: 'Level 3 · Bypass a dot filter',
-    objective: 'Get past the client filter that rejects `..` and read `/api/internal/diagnostics`.',
-    hints: [
-      'The filter runs on the literal characters you typed. URL resolution happens later, inside `fetch`.',
-      'The WHATWG URL parser treats percent-encoded dots (`%2e`) as dot segments while normalizing the path.',
-      'The internal diagnostics route is `/api/internal/diagnostics`. Spell the traversal without a literal `..`.',
-    ],
-    walkthrough: {
-      steps: [
-        'Try `../internal/diagnostics` and watch the filter block it before any request is sent.',
-        'Enter `%2e%2e/internal/diagnostics`. No literal `..` appears, so the filter passes the value through.',
-        'While resolving the path, the browser treats `%2e%2e` as a dot segment, so the request becomes `/api/internal/diagnostics` and returns the marker.',
-      ],
-      payload: '%2e%2e/internal/diagnostics',
-      rootCause: 'A blocklist checks the raw string, but the URL parser sees a different representation of the same path.',
-      fix: 'Resolve the URL first and require the canonical path to stay in scope, then enforce an exact route allowlist on the server. A client-side filter is UX, never a security control.',
-    },
-  },
-
-  level4: {
-    title: 'Level 4 · CSPT to XSS to ATO',
-    objective: 'As the signed-in victim, change the account recovery contact to `attacker@evil.invalid` using only the card preview input.',
-    hints: [
-      'Sign in as `alice` / `alice` and find the CSPT sink: `/api/cards/<name>`. Its response goes into `innerHTML`.',
-      'The stored note `/api/notes/attacker-card` is public HTML and reachable by traversal from the cards route.',
-      'The note\'s error handler POSTs to `/api/account/recovery` with the victim\'s cookies. Load it with one `..` segment, then refresh the account.',
-    ],
-    walkthrough: {
-      steps: [
-        'Sign in with `alice` / `alice` so the page carries an authenticated session cookie.',
-        'Enter `../notes/attacker-card` as the card name. The browser resolves the path to `/api/notes/attacker-card` and the preview inserts it with `innerHTML`.',
-        'The note\'s `onerror` handler runs in the app origin and sends a same-origin POST to `/api/account/recovery`, setting the recovery contact to `attacker@evil.invalid`.',
-        'Click Refresh account to read the changed recovery contact and the flag.',
-      ],
-      payload: '../notes/attacker-card',
-      rootCause: 'A traversable fetch path feeds an HTML sink, and the recovery contact can be changed with only a session cookie.',
-      fix: 'Fix both sinks (allowlisted paths, JSON plus `textContent`) and require the current password or fresh re-authentication before changing recovery details.',
-    },
-  },
-
-  level5: {
-    title: 'Level 5 · Defended profile cards',
-    objective: 'Replay the payloads from levels 1–4 against the hardened preview and confirm every attempt is blocked or rendered as text.',
-    hints: [
-      'Start with the Level 4 payload `../notes/attacker-card` and watch the request log. Does any request leave the client?',
-      'The client maps two known names to fixed paths, and the server only routes exact `/api/v2/cards/standard` and `/api/v2/cards/promo`. Which layer stops each attempt?',
-      'Even if a path slipped through, responses are JSON rendered with `textContent`, and the CSP blocks inline handlers. Name the defense that stops each payload on its own.',
-    ],
-    walkthrough: {
-      steps: [
-        'Load `standard` and `promo` to see the intended behavior: fixed paths, JSON, text rendering.',
-        'Enter `../notes/attacker-card`, `../internal/invoice-audit` and `%2e%2e/internal/diagnostics`. Each is rejected as an unknown card before any request is sent, because raw input never becomes part of a path.',
-        'Note the remaining layers: the server allowlist, the safe `textContent` sink, `script-src \'self\'` with no inline handlers, and session plus same-origin checks on account mutations. There is no flag; the outcome of each attempt is the lesson.',
-      ],
-      payload: '../notes/attacker-card',
-      rootCause: 'None. This level shows the fixed implementation.',
-      fix: 'Allowlist on the client and the server, JSON plus `textContent`, a strict CSP and session-checked mutations — each layer stops the chain independently.',
-    },
-  },
-
-  cookies: {
-    title: 'Level 6 · Cookie planting and session fixation',
-    objective: 'From the sibling app on `localhost:57464`, choose a session ID before alice signs in here, then use that same ID as alice. The sibling\'s session check shows a flag once the planted ID is signed in; submit it here.',
-    hints: [
-      'Cookies are scoped to a host, not a port. What can the sibling app on the same host do to this app\'s cookies?',
-      'Review the vulnerable login: it adopts whatever session ID arrives in `lab_session` instead of minting a new one.',
-      'Reset state, plant the fixed cookie from the sibling app, sign in here as `alice` / `alice`, then check the session from the sibling app.',
-    ],
-    walkthrough: {
-      steps: [
-        'Click Reset lab state so no earlier session interferes.',
-        'Open the sibling app and plant the fixed session cookie. The sibling is a different origin but the same host, so the browser sends its `lab_session` cookie to this app too.',
-        'Sign in here as `alice` / `alice`. The server finds the planted `lab_session` and stores alice\'s session under that ID without rotating it.',
-        'Return to the sibling app and check the session: the ID the attacker chose now reports alice. The session cookie being HttpOnly does not matter, because the attacker never needs to read it.',
-      ],
-      payload: 'lab_session=<attacker-chosen ID> planted from http://localhost:57464',
-      rootCause: 'The login trusts a client-supplied session ID, so an ID chosen before authentication becomes the victim\'s authenticated session.',
-      fix: 'Always mint a fresh session ID at login, ignore client-supplied IDs, and validate sessions only against server-side state. Level 7 shows the same attack against that implementation; see `/fixes#cookies` for the full reasoning.',
-    },
-  },
-
-  'cookies-defended': {
-    title: 'Level 7 · Cookie attack, defended',
-    objective: 'Run the Level 6 attack against the hardened login and confirm the planted ID never becomes an authenticated session.',
-    hints: [
-      'Repeat the Level 6 steps exactly and compare which cookie the app sets after sign-in.',
-      'The fixed login never consults the supplied ID: it always mints a fresh one and issues `__Host-lab_sid`.',
-      'A planted cookie can still break the victim\'s own session. What it cannot do is become authenticated. Check the planted ID from the sibling app.',
-    ],
-    walkthrough: {
-      steps: [
-        'Reset state, open the sibling app and plant the fixed cookie again.',
-        'Sign in here. The account line shows the new `__Host-lab_sid` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`) with a freshly generated ID.',
-        'Check from the sibling app: the planted ID is not authenticated, because the server rotated the session and only trusts its own state.',
-      ],
-      payload: 'Same as Level 6: plant lab_session from the sibling app, then sign in.',
-      rootCause: 'None. Session rotation and server-side validation stop the fixation.',
-      fix: 'Rotation and server-side validation are the defenses that stop this attack. `__Host-` blocks domain-scoped overwrites from sibling subdomains, but not a same-host app setting a cookie with the same name and path.',
-    },
-  },
-
-  proxy: {
-    title: 'Level 8 · CSPT behind a reverse proxy',
-    objective: 'Through the nginx edge on `localhost:57465`, read `/api/internal/proxy-secret` even though the proxy blocks `/api/internal/*`.',
-    hints: [
-      'Open this page at `http://localhost:57465/proxy` so requests actually go through the proxy, and inspect what the app receives.',
-      'The proxy matches the path after one decode. The app decodes the forwarded path once more and then normalizes dot segments.',
-      'Double-encode the dots: the browser leaves `%252e%252e` alone, the proxy turns it into `%2e%2e`, and the app resolves that to `..`. The target is `/api/internal/proxy-secret`.',
-    ],
-    walkthrough: {
-      steps: [
-        'Load the page through `http://localhost:57465/proxy` and click Inspect to confirm the `X-Proxy` and `X-Forwarded-For` tells.',
-        'Try `%2e%2e/internal/proxy-secret`: the browser normalizes it to `/api/internal/proxy-secret` and the proxy answers 403.',
-        'Enter `%252e%252e/internal/proxy-secret`. The proxy sees `/api/docs/%2e%2e/internal/proxy-secret`, which is not under `/api/internal/`, and forwards it.',
-        'The app decodes once more and normalizes to `/api/internal/proxy-secret`, returning the secret.',
-      ],
-      payload: '%252e%252e/internal/proxy-secret',
-      rootCause: 'The proxy and the app canonicalize the path differently, and the proxy block is treated as authorization.',
-      fix: 'Canonicalize once, identically, at every layer; reject double encoding where it has no legitimate use; enforce the allowlist at the app route, not only at the edge.',
-    },
-  },
-
-  coop: {
-    title: 'Level 9 · COOP isolation',
-    objective: 'Open a help window that keeps `window.opener`, so it can read the opener token from this page.',
-    hints: [
-      'Open `chat` first. The popup reports that its opener is null: `Cross-Origin-Opener-Policy: same-origin` did its job.',
-      'COOP protects only the document that sends it. A legacy route, `/compat/help`, is still deployed without the header.',
-      'The client checks the resolved path starts with `/help/`. Traverse to `/compat/help` with encoded slashes so the check still sees `/help/`.',
-    ],
-    walkthrough: {
-      steps: [
-        'Open `chat` and confirm the isolated popup cannot see its opener.',
-        'Enter `..%2fcompat%2fhelp`. The URL parser keeps `%2f` as path text, so the resolved pathname still starts with `/help/` and the check passes.',
-        'The server decodes the slashes before routing and serves the legacy help page, which has no COOP header.',
-        'That popup keeps `window.opener`, reads the token from this window and writes the flag into the status line.',
-      ],
-      payload: '..%2fcompat%2fhelp',
-      rootCause: 'Isolation depends on every reachable popup route sending COOP, and the popup destination is built from input.',
-      fix: 'Open popups with `noopener`, apply COOP to every route a popup can reach, and allowlist popup destinations instead of concatenating input.',
-    },
-  },
-
-  level10: {
-    title: 'Level 10 · Open redirect + CSPT',
-    objective: 'Make the viewer\'s fetch follow an open redirect to attacker HTML on `localhost:57464` and execute it in the app origin.',
-    hints: [
-      'Redirect parameters usually appear as `url`, `next`, `to`, `returnTo`, `continue` or `redirect`. Test the share helpers with an external destination.',
-      'One helper takes any absolute URL; another checks only `startsWith(\'/\')`, which still allows `//host`. The sibling origin serves `/evil-html` with permissive CORS.',
-      '`fetch` follows redirects by default. Traverse from `/api/docs/` to the open redirect with encoded slashes and pass your destination in the `url` query.',
-    ],
-    walkthrough: {
-      steps: [
-        'Click the `/api/redirect?url=…` helper link and confirm it sends you to the sibling origin: it is an open redirect.',
-        'Enter `..%2fredirect?url=http%3A%2F%2Flocalhost%3A57464%2Fevil-html`. The encoded slashes pass the client path check, and the server decodes them to `/api/redirect`.',
-        'The server answers `302` to the sibling origin. The fetch follows it and reads the CORS-allowed HTML.',
-        'The viewer inserts that HTML with `innerHTML`; its error handler runs in the app origin and reports the flag. The `/api/return?to=//localhost:57464/evil-html` variant works too, because the first-character check accepts a protocol-relative URL.',
-      ],
-      payload: '..%2fredirect?url=http%3A%2F%2Flocalhost%3A57464%2Fevil-html',
-      rootCause: 'A CSPT sink reaches an open redirect, so the attacker chooses the final response, which the viewer trusts as HTML.',
-      fix: 'Validate redirect destinations by origin and path with `new URL`, never put raw input into `Location`, and reject redirected responses (`response.redirected` or `redirect: \'error\'`).',
-    },
-  },
+  ...LEDGER_GUIDES,
 
   hard1: {
     title: 'H1 · Layered path checks',
@@ -271,6 +69,33 @@ export const LEVEL_GUIDES = {
       fix: 'Centralize authorization so every API version enforces re-authentication, inventory and retire legacy routes, and remove the JSONP gadget.',
     },
   },
+
+  hard4: {
+    title: 'H4 · COOP opener isolation',
+    path: '/hard4',
+    objective: 'Open a help popup that keeps `window.opener`, so it can read the support token rendered only in this page.',
+    gecko: 'Gecko does not see this source: the channel is typed into a form and the sink is `window.open`, not a request the page fetches.',
+    hints: [
+      'Open the `chat` channel first and read what the popup reports. What header made `window.opener` null?',
+      'COOP protects only the response that sends it. The review block lists a legacy help route, `/compat/help`, served without the header.',
+      'The client checks that the resolved path starts with `/help/`. Reach `/compat/help` with encoded slashes: `..%2fcompat%2fhelp`.',
+    ],
+    walkthrough: {
+      steps: [
+        'Read the setup. This page shows a support token that should never leave it. Help channels open in a popup: the client builds `/help/${channel}`, resolves it with `new URL`, checks the path starts with `/help/`, and calls `window.open(url, \'chainlab-help\', \'popup\')`.',
+        'Baseline: enter `chat` and click Open help window. `/help/chat` is served with `Cross-Origin-Opener-Policy: same-origin`, so the browser puts the popup in a new browsing context group and `window.opener` is `null`. The popup says it is isolated, and the token is safe.',
+        'Why that matters: a popup that keeps `window.opener` and is same-origin with this page can read and change this page\'s DOM. COOP is the only thing stopping a same-origin help page from doing that, and COOP is set per response.',
+        'Recon: the review block shows that `/compat/help`, an older help page, is still deployed without the COOP header. You cannot type `../compat/help`: the browser resolves it to `/compat/help` and the `/help/` prefix check rejects it.',
+        'Bypass the check: enter `..%2fcompat%2fhelp`. `new URL` keeps `%2f` inside one path segment, so the resolved path is `/help/..%2fcompat%2fhelp`, which starts with `/help/` and passes.',
+        'The server decodes the path once before routing (as in H1), so `/help/../compat/help` normalizes to `/compat/help` and the legacy page is served without COOP.',
+        'Impact: the legacy popup keeps `window.opener`. Its script reads `opener.document.getElementById(\'support-token\')` and writes the token and the flag into this page\'s status line. Compare the token with the one shown here.',
+        'Takeaway: COOP must be on every route a popup can reach, and popup destinations should be allowlisted rather than built from input.',
+      ],
+      payload: '..%2fcompat%2fhelp',
+      rootCause: 'Isolation depends on every reachable popup route sending COOP, and the popup destination is built from input that the client and server decode differently.',
+      fix: 'Open popups with `noopener`, apply COOP to every route a popup can reach, retire legacy pages, and allowlist popup destinations instead of concatenating input.',
+    },
+  },
 };
 
 const TOTAL_HINTS = 3;
@@ -279,19 +104,11 @@ const progress = new Map(); // level id -> { hints: 0..3, walkthrough: boolean }
 // Levels with a flag complete by submitting it (or by the widget spotting it on
 // the page). Defended levels have no flag: you confirm the defense held.
 const LEVEL_FLAGS = {
-  level1: FLAGS.level1,
-  level2: FLAGS.level2,
-  level3: FLAGS.level3,
-  level4: FLAGS.level4,
-  level5: null,
-  cookies: FLAGS.cookies,
-  'cookies-defended': null,
-  proxy: FLAGS.proxy,
-  coop: FLAGS.coop,
-  level10: FLAGS.redirect,
+  ...Object.fromEntries(Object.keys(LEDGER_GUIDES).map((id) => [id, FLAGS[id] ?? null])),
   hard1: FLAGS.hard1,
   hard2: FLAGS.hard2,
   hard3: FLAGS.hard3,
+  hard4: FLAGS.hard4,
 };
 
 function guideState(id) {
@@ -303,6 +120,7 @@ function guideState(id) {
     id,
     title: guide.title,
     objective: guide.objective,
+    gecko: guide.gecko ?? null,
     hintsUnlocked: state.hints,
     totalHints: TOTAL_HINTS,
     hints: guide.hints.slice(0, state.hints),

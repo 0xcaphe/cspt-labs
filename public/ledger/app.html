@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ChainLab · Ledger</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/guide.js" defer></script>
+  <script src="/ledger/assets/bundle.js" defer></script>
+  <script src="/ledger/assets/inspector.js" defer></script>
+  <script src="/ledger/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Levels">
+      <a href="/level1">1 · Payee spoof</a>
+      <a href="/level2">2 · Plant → XSS</a>
+      <a href="/level3">3 · XSS → ATO</a>
+      <a href="/level4">4 · CSPT2CSRF</a>
+      <a href="/level5">5 · Redirect hop</a>
+      <a href="/level6">6 · Encoding</a>
+      <a href="/level7">7 · Edge</a>
+      <a href="/level8">8 · Cookie source</a>
+      <a href="/level9">9 · Second-order</a>
+      <a href="/level10">10 · Patched</a>
+      <a href="/hard">Hard track</a>
+      <a href="/northstar">Northstar</a>
+      <a href="/tracker">Tracker</a>
+      <a href="/fixes">Fixes</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker" id="ledger-kicker">Ledger</p>
+    <h1 id="ledger-title">Ledger</h1>
+    <p class="lead" id="ledger-brief"></p>
+    <p class="muted">Attacker tools: the <a href="/vendor" target="_blank" rel="noopener">vendor portal</a> (you are mallory there) and mallory's status page on the sibling host. Shipped code: <a href="/ledger/assets/bundle.js" target="_blank" rel="noopener">bundle.js</a> and its source map.</p>
+
+    <p id="ledger-flag" class="banner ledger-flag" hidden></p>
+
+    <section class="card ledger-app">
+      <div class="ledger-top">
+        <strong class="ledger-brand">Ledger <span class="muted">· Acme Finance</span></strong>
+        <span id="ledger-user" class="muted"></span>
+        <span class="ledger-actions">
+          <button id="ledger-reset" type="button" class="secondary">Reset Ledger</button>
+          <button id="ledger-signout" type="button" class="secondary" hidden>Sign out</button>
+        </span>
+      </div>
+      <form id="ledger-login" class="row" hidden>
+        <label>Username <input id="ledger-username" autocomplete="username" value="alice"></label>
+        <label>Password <input id="ledger-password" type="password" autocomplete="current-password" value="alice"></label>
+        <button id="ledger-signin" type="submit">Sign in as alice</button>
+      </form>
+      <p id="ledger-login-status" class="status"></p>
+      <div id="ledger-view"></div>
+    </section>
+
+    <section class="card" id="inspector">
+      <h2>Chain inspector</h2>
+      <p id="inspector-mode" class="muted"></p>
+      <div class="inspector-scroll"><table id="inspector-rows"></table></div>
+    </section>
+
+    <section class="card guide-panel" id="guide"></section>
+  </main>
+  <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
+  <script>
+    // The level comes from the path (/levelN…); guide.js, the inspector and the app read it.
+    (() => {
+      const n = (/^\/level(10|[1-9])/.exec(location.pathname) || [null, '1'])[1];
+      document.body.dataset.level = n;
+      document.querySelector('#guide').dataset.level = `ledger${n}`;
+      document.querySelector(`.topbar nav a[href="/level${n}"]`)?.setAttribute('aria-current', 'page');
+    })();
+  </script>
+</body>
+</html>

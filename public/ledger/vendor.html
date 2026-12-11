@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Ledger · Vendor portal</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/ledger/assets/vendor.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">ChainLab</a>
+    <nav aria-label="Vendor portal">
+      <a href="/level1">Back to the levels</a>
+    </nav>
+  </header>
+  <main>
+    <p class="kicker">Attacker side · you are mallory</p>
+    <h1>Ledger vendor portal</h1>
+    <p class="lead">Vendors keep their own profile in Ledger: payment details, a bio, a storefront slug and a public status page. Everything here is content you control and Ledger shows to its customers.</p>
+
+    <form id="vendor-form" class="card">
+      <h2>Mallory Supplies</h2>
+      <div class="row">
+        <label>Display name <input id="vendor-name"></label>
+        <label>Storefront slug <input id="vendor-slug"></label>
+      </div>
+      <h3>Payment record <span class="muted">(GET /ledger/api/vendors/mallory/payment)</span></h3>
+      <div class="row">
+        <label>Pay to (IBAN) <input id="vendor-payto"></label>
+        <label>Amount <input id="vendor-amount"></label>
+        <label>Reference <input id="vendor-reference"></label>
+      </div>
+      <label>Bio, HTML <span class="muted">(GET /ledger/api/vendors/mallory/bio)</span>
+        <textarea id="vendor-bio" rows="5" spellcheck="false"></textarea>
+      </label>
+      <label>Status page, HTML <span class="muted">(served at <a id="vendor-status-link" target="_blank" rel="noopener"></a>)</span>
+        <textarea id="vendor-status" rows="5" spellcheck="false"></textarea>
+      </label>
+      <div class="guide-actions">
+        <button id="vendor-save" type="submit">Save profile</button>
+      </div>
+      <p id="vendor-result" class="status"></p>
+    </form>
+  </main>
+</body>
+</html>

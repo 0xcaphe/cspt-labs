@@ -8,40 +8,43 @@ Intentionally vulnerable local training app. It binds to `127.0.0.1` only. **Nev
 docker compose up -d --build
 ```
 
-Open http://localhost:57463. The cookie levels use a sibling app at http://localhost:57464 (same host, different port). Level 8 runs behind the nginx edge proxy at http://localhost:57465 — open http://localhost:57465/proxy for that level.
+Open http://localhost:57463. The intro levels run in **Ledger**, a team invoicing app. Attacker-authored vendor status pages are served from a sibling host at http://localhost:57464 (same host, different port). Level 7 runs behind the nginx edge at http://localhost:57465 — open http://localhost:57465/level7 for that level.
 
-Reset account state: `docker compose restart lab`.
+Reset account state: `docker compose restart lab`, or the **Reset** button inside Ledger.
 
 Run the end-to-end check: `docker compose --profile test run --rm --build browser`.
 
-## Levels
+## Levels (Ledger)
 
-| Level | Skill | Goal |
+Every level is a complete chain, and each adds one hop or one defense to the last. You play both sides: plant content as mallory in the **vendor portal** (`/vendor`), then sign in as `alice` / `alice` and open the link you built, as if she clicked it in an email. The API surface is in `/ledger/assets/bundle.js` and its source map.
+
+| Level | Chain | Impact |
 |---|---|---|
-| 1 | Identify the sink | Reach `/api/internal/invoice-audit` through the document viewer |
-| 2 | Chain to XSS | Traverse to stored HTML that is inserted with `innerHTML` |
-| 3 | Bypass a filter | Get past a literal-`..` blocklist with percent-encoded dots |
-| 4 | CSPT → XSS → ATO | Change the signed-in user's recovery contact to `attacker@evil.invalid` |
-| 5 | Defense | Confirm allowlist, JSON parsing, safe DOM APIs and CSP hold |
-| 6 | Cookie attack | Plant a fixed session ID from a sibling origin; the login adopts it |
-| 7 | Cookie defense | The same attack against rotation, `__Host-`, HttpOnly and SameSite |
-| 8 | Reverse proxy | Bypass an nginx `/api/internal/` block with double-encoded dots |
-| 9 | COOP bypass | Help-window traversal reaches a legacy route without COOP; the popup reads the opener |
-| 10 | Open redirect + CSPT | Find an open redirect and make the document viewer follow it to attacker HTML |
+| 1 | `?invoice=` read CSPT → vendor payment record rendered as an invoice | Payee spoofing |
+| 2 | `?invoice=` CSPT → vendor bio HTML → `innerHTML` | XSS |
+| 3 | Path-segment CSPT → bio HTML → XSS → payout change | Account takeover |
+| 4 | `?approve=` CSPT on a POST → recovery endpoint's query fallback | CSPT2CSRF, recovery change |
+| 5 | CSPT past a prefix check → SSO open redirect → sibling-host HTML | XSS |
+| 6 | Encoded dots and slash past a `..` filter and a resolved-prefix check | XSS |
+| 7 | Double-encoded dots past the edge block → support-only override | CSPT2CSRF, recovery change |
+| 8 | Cookie tossed from the sibling host → cookie-sourced CSPT → bio XSS | Account takeover |
+| 9 | Stored vendor slug (second-order) → token-carrying POST to recovery | CSPT2CSRF, recovery change |
+| 10 | Patched release: replay 1–9 and confirm each stops | Defense |
 
-Level 4 accounts: `alice` / `alice` (`admin` / `admin` also exists).
+The **Chain inspector** under the app fades as you go: Levels 1–4 show source, request, sink and effect for each hop; Levels 5–7 show requests only; from Level 8 it is off and you use DevTools.
 
-Each level has a guide panel: the objective, three hints unlocked one at a time (each more specific than the last), then the full walkthrough with payload, root cause and fix. Unlock state is in memory; `docker compose restart lab` clears it.
+Each level has a guide panel: the objective, a note on whether Gecko (the CSPT scanner) would detect it, three hints unlocked one at a time (each more specific than the last), then the full walkthrough with payload, root cause and fix.
 
 ## Hardened track
 
-Levels H1–H3 model a realistic target where the primitives are patched. Start at http://localhost:57463/hard. Signing in resets lab session state first so a cookie-level path shadow cannot break the login.
+Levels H1–H4 model a realistic target where the primitives are patched. Start at http://localhost:57463/hard.
 
 | Level | Defense stack | Bypass |
 |---|---|---|
 | H1 | Resolved client path check + raw server prefix gate | Encoded slashes pass both; the server decodes and normalizes |
 | H2 | Strict CSP + HttpOnly session + authenticated JSONP | Same-origin JSONP gadget reached through traversal |
 | H3 | Current-password re-auth + Origin + SameSite | Legacy endpoint without re-auth; the script calls it |
+| H4 | COOP on help popups + resolved-path check | Encoded slashes reach a legacy help route without COOP; the popup reads the opener |
 
 The **Fixes** page (`/fixes`) walks through every vulnerability and its remediation with before/after code.
 
@@ -82,7 +85,7 @@ The app has HttpOnly sessions, Origin checks, CSP, tenant checks on the current 
 
 ## Practice tracker
 
-**Knowing you finished:** each level guide has a **Submit flag** box and also watches the page, so a `LAB{…}` flag your exploit reveals completes the level on its own. Level 6 shows its flag on the sibling app's session check; submit it in the Level 6 guide. Defended levels (5 and 7) have **Mark defense confirmed**. The Northstar console checks for a takeover every few seconds while open and shows the flag the moment it lands. Every completion is saved to the tracker.
+**Knowing you finished:** each level guide has a **Submit flag** box and also watches the page, so a `LAB{…}` flag your exploit reveals completes the level on its own. In Ledger the flag appears in the banner above the app the moment the server sees the chain's effect (changed payout or recovery email, or your `alert()` running in Ledger's origin). Level 10 has **Mark defense confirmed**. The Northstar console checks for a takeover every few seconds while open and shows the flag the moment it lands. Every completion is saved to the tracker.
 
 Open http://localhost:57463/tracker (also linked from every guide panel and the Northstar console). It records hints and walkthroughs from every guide, and verified Northstar flags, automatically; you log time, notes and status (to do / started / solved / reviewed) yourself. Progress is saved to `data/progress.json`, which Docker bind-mounts, so it survives restarts and rebuilds. `data/` is git-ignored; use **Export PROGRESS.md** on the tracker page to keep a snapshot in the repo. Tick **Pause automatic tracking** on the tracker page to keep demos or replays out of your log; the e2e suite pauses tracking the same way.
 
@@ -119,9 +122,6 @@ The cookie chains need sibling hosts under one parent domain, so they use `admin
 
 ## Notes
 
-- The request log shows the string the client built next to the normalized path the browser requested, so traversal is visible without DevTools.
-- Level 3's filter is client-side only; the server still serves the internal route. That is the lesson.
-- Levels 6 and 7 show that cookies are scoped by host, not port: the sibling app sets a `lab_session` cookie the main app receives.
-- Level 7 uses a `__Host-` + `Secure` cookie. On `http://localhost` Chromium treats the origin as trustworthy, so the cookie is accepted for local testing.
-- Level 5 serves a strict CSP; the earlier levels do not, which is why the stored HTML executes.
+- Ledger's server decodes the path once before routing, which is what Levels 6 and 7 exploit. Level 10 rejects encoded separators.
+- Cookies are scoped by host, not port: the sibling host's status pages can set cookies Ledger receives (Level 8).
 - The proxy re-resolves `lab` through Docker DNS (5 s TTL), so recreating the lab container does not require touching the proxy.

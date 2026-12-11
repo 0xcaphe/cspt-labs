@@ -20,9 +20,9 @@ function items() {
   if (catalog) return catalog;
   const levels = Object.entries(LEVEL_GUIDES).map(([id, g]) => ({
     id,
-    track: id.startsWith('hard') ? 'Hard track' : 'Core levels',
+    track: id.startsWith('hard') ? 'Hard track' : 'Core levels (Ledger)',
     title: g.title,
-    href: id === 'cookies-defended' ? '/cookies/defended' : `/${id}`,
+    href: g.path ?? `/${id}`,
   }));
   const northstar = Object.entries(GUIDE).flatMap(([chain, g]) => g.stages.map((_, stage) => ({
     id: northstarItem(chain, stage),

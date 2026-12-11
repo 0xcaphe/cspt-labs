@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "file": "bundle.js",
+  "sources": [
+    "src/api/account.js",
+    "src/api/invoices.js",
+    "src/api/vendors.js",
+    "src/support/tools.js",
+    "src/legacy/sso.js"
+  ],
+  "sourcesContent": [
+    "// Account settings.\nexport const account = '/ledger/api/account'; // GET: profile + csrf token for writes\n\n// POST { email } with X-CSRF-Token.\nexport const payout = '/ledger/api/account/payout';\n\n// POST { email } with X-CSRF-Token.\n// TODO(mobile-3.x): the old app still sends ?email= on the query string;\n// the server accepts both until the 2027 sunset.\nexport const recovery = '/ledger/api/account/recovery';",
+    "export const invoices = '/ledger/api/invoices';\nexport const invoice = (id) => `/ledger/api/invoices/${id}`;\n// Notes are vendor-authored HTML; rendered as-is in the viewer.\nexport const notes = (id) => `/ledger/api/invoices/${id}/notes`;\nexport const approve = (id) => `/ledger/api/invoices/${id}/approve`;",
+    "// Public vendor profile (JSON).\nexport const vendor = (handle) => `/ledger/api/vendors/${handle}`;\n// Payment record: same schema as an invoice so the payments team can reuse the viewer.\nexport const vendorPayment = (handle) => `/ledger/api/vendors/${handle}/payment`;\n// Vendor bio: HTML written by the vendor in the vendor portal.\nexport const vendorBio = (handle) => `/ledger/api/vendors/${handle}/bio`;\n// Marks a vendor as seen; keyed by the vendor's storefront slug.\nexport const vendorSeen = (slug) => `/ledger/api/vendors/${slug}/seen`;",
+    "// Support tools. Only reachable from the corporate network:\n// the edge blocks /ledger/api/internal/ for everyone else.\nexport const recoveryOverride = '/ledger/api/internal/recovery-override'; // POST ?email=",
+    "// Legacy SSO bounce kept for old bookmarks.\nexport const ssoReturn = '/ledger/api/sso/return?next=';"
+  ],
+  "names": [],
+  "mappings": "AAAA"
+}

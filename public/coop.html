@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Level 9 · COOP isolation · ChainLab</title>
+  <title>H4 · COOP isolation · ChainLab</title>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/guide.js" defer></script>
   <script type="module" src="/assets/coop.js"></script>
@@ -13,16 +13,16 @@
   <header class="topbar">
     <a class="brand" href="/">ChainLab</a>
     <nav aria-label="Levels">
-      <a href="/level1">1 · Traverse</a>
-      <a href="/level2">2 · Chain to XSS</a>
-      <a href="/level3">3 · Bypass</a>
-      <a href="/level4">4 · To ATO</a>
-      <a href="/level5">5 · Defended</a>
-      <a href="/cookies">6 · Cookies</a>
-      <a href="/cookies/defended">7 · Cookie fix</a>
-      <a href="/proxy">8 · Proxy</a>
-      <a href="/coop" aria-current="page">9 · COOP</a>
-      <a href="/level10">10 · Redirect</a>
+      <a href="/level1">1 · Payee spoof</a>
+      <a href="/level2">2 · Plant → XSS</a>
+      <a href="/level3">3 · XSS → ATO</a>
+      <a href="/level4">4 · CSPT2CSRF</a>
+      <a href="/level5">5 · Redirect hop</a>
+      <a href="/level6">6 · Encoding</a>
+      <a href="/level7">7 · Edge</a>
+      <a href="/level8">8 · Cookie source</a>
+      <a href="/level9">9 · Second-order</a>
+      <a href="/level10">10 · Patched</a>
       <a href="/hard">Hard track</a>
       <a href="/northstar">Northstar</a>
       <a href="/tracker">Tracker</a>
@@ -30,7 +30,7 @@
     </nav>
   </header>
   <main>
-    <p class="kicker">Level 9 · Cross-Origin-Opener-Policy</p>
+    <p class="kicker">Hard 4 · Cross-Origin-Opener-Policy</p>
     <h1>Help window isolation</h1>
     <p class="lead">Help windows are served with <code>Cross-Origin-Opener-Policy: same-origin</code>, which severs <code>window.opener</code> so help content cannot touch this window. The help channel is placed into the popup URL. A legacy help route is still deployed without the header. Use traversal to select it.</p>
 
@@ -61,7 +61,7 @@ window.open(url.href, 'chainlab-help', 'popup,width=480,height=360');
       <p class="muted">COOP is per-response. The client check sees encoded slashes as path text; the server decodes them before routing, as in H1.</p>
     </details>
 
-    <section class="card guide-panel" id="guide" data-level="coop"></section>
+    <section class="card guide-panel" id="guide" data-level="hard4"></section>
   </main>
   <footer class="lab-footer">ChainLab is an intentionally vulnerable training app. Keep it on localhost; never expose it to a network you do not control.</footer>
 </body>

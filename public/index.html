@@ -11,16 +11,16 @@
   <header class="topbar">
     <a class="brand" href="/">ChainLab</a>
     <nav aria-label="Levels">
-      <a href="/level1">1 · Traverse</a>
-      <a href="/level2">2 · Chain to XSS</a>
-      <a href="/level3">3 · Bypass</a>
-      <a href="/level4">4 · To ATO</a>
-      <a href="/level5">5 · Defended</a>
-      <a href="/cookies">6 · Cookies</a>
-      <a href="/cookies/defended">7 · Cookie fix</a>
-      <a href="/proxy">8 · Proxy</a>
-      <a href="/coop">9 · COOP</a>
-      <a href="/level10">10 · Redirect</a>
+      <a href="/level1">1 · Payee spoof</a>
+      <a href="/level2">2 · Plant → XSS</a>
+      <a href="/level3">3 · XSS → ATO</a>
+      <a href="/level4">4 · CSPT2CSRF</a>
+      <a href="/level5">5 · Redirect hop</a>
+      <a href="/level6">6 · Encoding</a>
+      <a href="/level7">7 · Edge</a>
+      <a href="/level8">8 · Cookie source</a>
+      <a href="/level9">9 · Second-order</a>
+      <a href="/level10">10 · Patched</a>
       <a href="/hard">Hard track</a>
       <a href="/northstar">Northstar</a>
       <a href="/tracker">Tracker</a>
@@ -30,66 +30,67 @@
   <main>
     <p class="kicker">Client-side path traversal · practice lab</p>
     <h1>ChainLab</h1>
-    <p class="lead">Practice identifying CSPT sinks and following the chain: traversal into stored HTML, script execution, and an account takeover. Every level shows the client source, a live request log, and the normalized path the browser actually requested after resolving <code>..</code> segments.</p>
+    <p class="lead">Practice finding client-side path traversal and chaining it to real impact. The intro levels run in <strong>Ledger</strong>, a team invoicing app: each level is a full chain, from a link alice clicks to the damage it does, and each adds one hop or one defense to the last.</p>
     <section class="card">
       <h2>How this lab works</h2>
       <ul>
-        <li><strong>Request log</strong> — records the string the client built and the normalized URL that was requested. A report request leaving <code>/api/docs/</code> for <code>/api/internal/</code> is the evidence you are looking for.</li>
-        <li><strong>Review the client source</strong> — the exact sink, so you can identify where input becomes a request path.</li>
+        <li><strong>Two roles</strong> — plant content as mallory in the <a href="/vendor">vendor portal</a>, then sign in as <code>alice</code> / <code>alice</code> and open the link you built, as if she clicked it in an email.</li>
+        <li><strong>Recon</strong> — the API surface is in the shipped bundle and its source map (<code>/ledger/assets/bundle.js.map</code>), the Network tab, and the error messages the API returns.</li>
+        <li><strong>Chain inspector</strong> — shows each hop's source, request, sink and effect in Levels 1–4, requests only in 5–7, and nothing from Level 8 on.</li>
         <li><strong>Guide</strong> — every level has a guide panel. Unlock up to three hints one at a time, each more specific than the last, then reveal the full walkthrough with the payload, root cause and fix.</li>
       </ul>
-      <p class="muted">Level 4 signs in with <code>alice</code> / <code>alice</code> (an <code>admin</code> / <code>admin</code> account also exists). Restart the container to reset account state.</p>
+      <p class="muted">The flag appears above the app once the server sees the chain's effect. Use the Reset button inside Ledger to start a level over.</p>
     </section>
     <div class="grid">
       <a class="level-link" href="/level1">
         <span class="chip">Level 1</span>
-        <h2>Identify and trigger</h2>
-        <p class="muted">A document viewer builds the fetch path from your input. Reach the internal API.</p>
+        <h2>Payee spoofing</h2>
+        <p class="muted">Read-only CSPT, real damage: make the invoice viewer show your bank details.</p>
       </a>
       <a class="level-link" href="/level2">
         <span class="chip">Level 2</span>
-        <h2>Traversal into HTML</h2>
-        <p class="muted">Same composition, new sink: traverse to stored HTML that is inserted as markup.</p>
+        <h2>Planted HTML → XSS</h2>
+        <p class="muted">Traverse the notes loader onto HTML you wrote, and drop the suffix it appends.</p>
       </a>
       <a class="level-link" href="/level3">
         <span class="chip">Level 3</span>
-        <h2>Bypass a filter</h2>
-        <p class="muted">A guard rejects literal <code>..</code>. Find the encoding it misses.</p>
+        <h2>XSS → account takeover</h2>
+        <p class="muted">The source moves into the path. Turn script execution into a payout change.</p>
       </a>
       <a class="level-link" href="/level4">
         <span class="chip">Level 4</span>
-        <h2>Full chain to ATO</h2>
-        <p class="muted">Traversal to stored HTML → script execution in the app origin → authenticated recovery change.</p>
+        <h2>CSPT2CSRF</h2>
+        <p class="muted">A one-click approval POST, carrying alice's CSRF token, lands on the wrong endpoint.</p>
       </a>
       <a class="level-link" href="/level5">
         <span class="chip">Level 5</span>
-        <h2>Defended</h2>
-        <p class="muted">The same feature, hardened. Confirm allowlist, JSON parsing, safe DOM APIs, and CSP all hold.</p>
+        <h2>Redirect hop</h2>
+        <p class="muted">Bios are sanitized and notes must load from the API. An SSO bounce takes the fetch elsewhere.</p>
       </a>
-      <a class="level-link" href="/cookies">
+      <a class="level-link" href="/level6">
         <span class="chip">Level 6</span>
-        <h2>Cookie planting</h2>
-        <p class="muted">A sibling app on the same host fixes a session ID before login. Cookies ignore ports.</p>
+        <h2>Encoding mismatch</h2>
+        <p class="muted">A <code>..</code> filter and a resolved-path check. The server decodes what the browser did not.</p>
       </a>
-      <a class="level-link" href="/cookies/defended">
+      <a class="level-link" href="/level7">
         <span class="chip">Level 7</span>
-        <h2>Cookie defense</h2>
-        <p class="muted">Session rotation, <code>__Host-</code>, HttpOnly, SameSite, server-side validation.</p>
+        <h2>Behind the edge</h2>
+        <p class="muted">The edge blocks the support API. The edge and the origin disagree on decoding.</p>
       </a>
-      <a class="level-link" href="/proxy">
+      <a class="level-link" href="/level8">
         <span class="chip">Level 8</span>
-        <h2>Behind the proxy</h2>
-        <p class="muted">Double-encoded dots slip past the edge block and resolve to the internal route at the app.</p>
+        <h2>Cookie source</h2>
+        <p class="muted">No link into Ledger: a cookie tossed from another port becomes the path.</p>
       </a>
-      <a class="level-link" href="/coop">
+      <a class="level-link" href="/level9">
         <span class="chip">Level 9</span>
-        <h2>COOP isolation</h2>
-        <p class="muted">The help window is isolated by COOP — until traversal selects a legacy route without the header.</p>
+        <h2>Second-order</h2>
+        <p class="muted">The path comes from Ledger's own API, from a field you wrote.</p>
       </a>
       <a class="level-link" href="/level10">
         <span class="chip">Level 10</span>
-        <h2>Open redirect chain</h2>
-        <p class="muted">Find the open redirect, then make the viewer follow it to attacker HTML.</p>
+        <h2>Patched release</h2>
+        <p class="muted">Replay every chain and name the fix that stops each one.</p>
       </a>
       <a class="level-link" href="http://localhost:57466/" target="_blank" rel="noopener">
         <span class="chip">SaaS demo</span>

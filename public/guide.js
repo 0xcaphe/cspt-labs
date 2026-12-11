@@ -27,6 +27,7 @@
   }
 
   const objective = el('p', { className: 'guide-objective' });
+  const gecko = el('p', { className: 'guide-gecko muted', id: 'guide-gecko' });
   const hintList = el('ol', { className: 'hint-list', id: 'hint-list' });
   const hintEmpty = el('p', { className: 'muted', text: 'No hints unlocked yet. Each hint is more specific than the last.' });
   const unlockButton = el('button', { id: 'unlock-hint', type: 'button' });
@@ -57,6 +58,7 @@
       el('span', { className: 'chip', text: 'Hints → walkthrough' }),
     ]),
     objective,
+    gecko,
     completion,
     hintList,
     hintEmpty,
@@ -93,6 +95,8 @@
   function render(next) {
     state = next;
     objective.replaceChildren(el('strong', { text: 'Objective: ' }), rich('span', state.objective));
+    gecko.hidden = !state.gecko;
+    if (state.gecko) gecko.replaceChildren(el('strong', { text: 'Gecko: ' }), rich('span', state.gecko));
     hintList.replaceChildren(...state.hints.map(hint => rich('li', hint)));
     hintEmpty.hidden = state.hints.length > 0;
     unlockButton.textContent = state.hintsUnlocked >= state.totalHints

@@ -19,8 +19,6 @@ export function bindLogin({ loginForm, loginStatus, username, password }, onSign
   loginForm.addEventListener('submit', event => {
     event.preventDefault();
     void (async () => {
-      // A clean session keeps a cookie-lab path shadow from overriding this login.
-      await fetch('/api/cookie/reset', { method: 'POST' });
       const response = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
