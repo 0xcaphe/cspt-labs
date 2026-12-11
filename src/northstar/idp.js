@@ -2,10 +2,13 @@ import { json, send, readCookie, page, asset, api } from '../http.js';
 import { world, stageOf, hex, pkceChallenge, IDP_ACCOUNTS } from './state.js';
 
 const CLIENT_ID = 'northstar-admin';
-const REGISTERED_REDIRECTS = [
-  'http://localhost:57468/admin/auth/callback?provider=partnerid',
-  'http://proxy:57468/admin/auth/callback?provider=partnerid',
-];
+const ADMIN_ORIGINS = ['http://localhost:57468', 'http://proxy:57468', 'http://admin.northstar.localhost:57468'];
+// Sign-in callback and the Partner ID linking callback. Before C5's fix the IdP
+// prefix-matches the path (`prefix`); after it, only the exact URI is accepted.
+const REGISTERED_REDIRECTS = ADMIN_ORIGINS.flatMap((origin) => [
+  { uri: `${origin}/admin/auth/callback?provider=partnerid`, prefix: `${origin}/admin/auth/callback` },
+  { uri: `${origin}/admin/auth/partnerid/link/callback`, prefix: `${origin}/admin/auth/partnerid/link/callback` },
+]);
 
 function redirect(res, location, headers = {}) {
   res.writeHead(302, { Location: location, 'Cache-Control': 'no-store', ...headers }).end();
@@ -38,8 +41,8 @@ function me(req, res) {
 
 function redirectAllowed(redirectUri) {
   if (typeof redirectUri !== 'string') return false;
-  if (stageOf('c5') === 3) return REGISTERED_REDIRECTS.includes(redirectUri);
-  return REGISTERED_REDIRECTS.some((uri) => redirectUri.startsWith(uri.slice(0, -'?provider=partnerid'.length)));
+  if (stageOf('c5') === 3) return REGISTERED_REDIRECTS.some(({ uri }) => redirectUri === uri);
+  return REGISTERED_REDIRECTS.some(({ prefix }) => redirectUri.startsWith(prefix));
 }
 
 function authorize(req, res) {

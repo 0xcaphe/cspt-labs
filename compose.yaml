@@ -17,6 +17,7 @@ services:
       NS_STORE_PORT: "57472"
       NS_EXPLOIT_PORT: "57470"
       NS_IDP_PORT: "57471"
+      NS_PREVIEW_PORT: "57473"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:57463/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 2s
@@ -31,6 +32,7 @@ services:
       - "127.0.0.1:57465:57465"
       - "127.0.0.1:57468:57468"
       - "127.0.0.1:57469:57469"
+      - "127.0.0.1:57473:57473"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     healthcheck:

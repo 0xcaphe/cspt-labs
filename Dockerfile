@@ -6,5 +6,5 @@ COPY src ./src
 COPY public ./public
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node
-EXPOSE 57463 57464 57466 57467 57470 57471 57472
+EXPOSE 57463 57464 57466 57467 57470 57471 57472 57473
 CMD ["npm", "start"]

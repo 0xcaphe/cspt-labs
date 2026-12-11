@@ -1,5 +1,8 @@
 import { send, readCookie, readJson, serveFile, asset } from '../http.js';
-import { world, stageOf, hex, escapeHtml, recordAto } from './state.js';
+import { world, stageOf, hex, escapeHtml, recordAto, NS_PARENT } from './state.js';
+import { parseSimple, parseLegacy, firstOf, lastOf, countOf } from './cookies.js';
+
+const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 
 const originOf = (req) => `http://${req.headers.host}`;
 
@@ -42,7 +45,7 @@ function storeApi(handler, { auth = false, body = false } = {}) {
 }
 
 function flags(_req, res) {
-  sJson(res, 200, { stages: { c6: stageOf('c6') } });
+  sJson(res, 200, { stages: { c6: stageOf('c6'), c8: stageOf('c8') } });
 }
 
 // "Merchant preview": the announcement path is reflected from the query, which
@@ -141,9 +144,116 @@ function customerInfo(_req, res, { customer }) {
   sJson(res, 200, { email: customer.email, addresses: ['1 Main St'] });
 }
 
+// ---------------------------------------------------------------- C8: locale banner
+
+const LOCALE_BANNERS = {
+  en: '<p>Prices shown in USD. Duties calculated at checkout.</p>',
+  fr: '<p>Prix affichés en USD. Droits calculés au paiement.</p>',
+  de: '<p>Preise in USD. Zölle werden an der Kasse berechnet.</p>',
+};
+
+function localeBanner(_req, res, { params }) {
+  const html = LOCALE_BANNERS[params[0]];
+  if (html === undefined) {
+    send(res, 404, 'Not found');
+    return;
+  }
+  if (stageOf('c8') === 3) {
+    sJson(res, 200, { text: html.replace(/<[^>]*>/g, '') });
+    return;
+  }
+  sText(res, 200, 'text/html; charset=utf-8', html);
+}
+
+// Legacy gift-message preview: echoes the message as an HTML partial.
+function giftMessage(_req, res, { url }) {
+  const text = url.searchParams.get('text') ?? '';
+  const body = stageOf('c8') === 3 ? escapeHtml(text) : text;
+  sText(res, 200, 'text/html; charset=utf-8', `<p class="gift">${body}</p>`, { 'Content-Security-Policy': 'sandbox' });
+}
+
+// ---------------------------------------------------------------- C9/C10: cookie-session account
+
+function customerRecord(session) {
+  return world.customers.get(session.email);
+}
+
+// The account API authenticates by the session cookie. How it picks the cookie
+// is what C9 attacks; the edge caches responses keyed on its own pick.
+function accountSession(req) {
+  const header = req.headers.cookie ?? '';
+  const c9 = stageOf('c9');
+  let id;
+  if (c9 === 0) id = lastOf(parseSimple(header), 'ns_customer');
+  else if (c9 === 1) id = firstOf(parseSimple(header), 'ns_customer');
+  else {
+    const cookies = c9 === 2 ? parseLegacy(header) : parseSimple(header);
+    if (countOf(cookies, 'ns_customer', { caseInsensitive: true }) > 1) return { error: 'duplicate_session_cookie' };
+    id = firstOf(cookies, 'ns_customer');
+    if (c9 === 3 && id && !/^[0-9a-f]{32}$/.test(id)) return { error: 'malformed_session_cookie' };
+  }
+  return { session: world.customerSessions.get(id) ?? null };
+}
+
+function account(req, res) {
+  const { session, error } = accountSession(req);
+  if (error) {
+    sJson(res, 400, { error });
+    return;
+  }
+  if (!session) {
+    sJson(res, 401, { error: 'sign_in_required' });
+    return;
+  }
+  const customer = customerRecord(session);
+  const headers = { 'Cache-Control': 'private, no-store' };
+  if (stageOf('c9') === 3) headers['X-Accel-Expires'] = '0';
+  sJson(res, 200, { email: customer.email, addresses: ['1 Main St'], customerToken: session.token }, headers);
+}
+
+function accountEmail(req, res, { input }) {
+  const session = world.customerSessions.get(firstOf(parseSimple(req.headers.cookie ?? ''), 'ns_customer'));
+  if (!session) {
+    sJson(res, 401, { error: 'sign_in_required' });
+    return;
+  }
+  if (typeof input.email !== 'string' || !EMAIL_RE.test(input.email)) {
+    sJson(res, 400, { error: 'invalid_email' });
+    return;
+  }
+  const customer = customerRecord(session);
+  customer.email = input.email;
+  if (customer.email !== customer.seedEmail) recordAto('customer-email', customer.username);
+  sJson(res, 200, { email: customer.email });
+}
+
+// Consent banner state, readable from every storefront subdomain.
+const SUBDOMAIN_ORIGIN = new RegExp(`^http://[a-z0-9-]+\\.${NS_PARENT.replaceAll('.', '\\.')}(:\\d+)?$`);
+
+function consent(req, res) {
+  const c10 = stageOf('c10');
+  const header = req.headers.cookie ?? '';
+  const origin = req.headers.origin;
+  const headers = { Vary: 'Origin' };
+  if (c10 <= 2 && origin && SUBDOMAIN_ORIGIN.test(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
+  }
+  if (c10 === 2 && header.includes('$Version')) {
+    sJson(res, 403, { error: 'blocked_by_waf' }, headers);
+    return;
+  }
+  if (c10 === 0) {
+    sJson(res, 200, { consent: firstOf(parseSimple(header), 'ns_consent'), cookies: header }, headers);
+    return;
+  }
+  const cookies = c10 === 3 ? parseSimple(header) : parseLegacy(header);
+  sJson(res, 200, { consent: firstOf(cookies, 'ns_consent') }, headers);
+}
+
 export function storeBeforeRoute(req, res, rawPath) {
   if (req.method !== 'GET') return false;
-  if (rawPath === '/' || rawPath.startsWith('/products/') || rawPath.startsWith('/account/')) {
+  if (rawPath === '/' || rawPath === '/account' || rawPath.startsWith('/products/') || rawPath.startsWith('/account/')) {
     serveFile(res, 'northstar/store.html', 'text/html');
     return true;
   }
@@ -161,10 +271,15 @@ export const storeRoutes = new Map([
   ['POST /api/storefront/checkout', storeApi(checkout, { body: true })],
   ['POST /api/storefront/customer/login', storeApi(customerLogin, { body: true })],
   ['GET /api/storefront/customer', storeApi(customerInfo, { auth: true })],
+  ['GET /api/storefront/2019-04/gift_message', storeApi(giftMessage)],
+  ['GET /api/storefront/account', storeApi(account)],
+  ['POST /api/storefront/account/email', storeApi(accountEmail, { body: true })],
+  ['GET /api/storefront/consent', storeApi(consent)],
 ]);
 
 const patterns = [
   ['GET', /^\/api\/storefront\/announcements\/([^/]+)$/, storeApi(announcement)],
+  ['GET', /^\/api\/storefront\/locales\/([^/]+)\/banner$/, storeApi(localeBanner)],
   ['GET', /^\/api\/2019-04\/reviews\/([^/]+)$/, storeApi(review)],
   ['GET', /^\/api\/storefront\/uploads\/([^/]+)$/, storeApi(upload)],
 ];

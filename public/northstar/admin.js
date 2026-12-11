@@ -295,7 +295,7 @@
     const status = el('p', 'status');
     status.id = 'asset-status';
     editor.append(source, status);
-    view.replaceChildren(pageHead('Theme editor', 'Edit the live theme.'), files, editor);
+    view.replaceChildren(pageHead('Theme editor', 'Edit the live theme.'), files, editor, previewSection());
 
     if (flags.stages.c4 === 3) {
       if (!assets.includes(assetKey)) {
@@ -308,6 +308,40 @@
     }
     const response = await api(API.themeAsset(assetKey));
     source.value = await response.text();
+  }
+
+  // Theme preview: HTML served from the preview host for sharing drafts.
+  function previewSection() {
+    const section = card('Theme preview');
+    const html = el('textarea');
+    html.id = 'preview-html';
+    html.rows = 8;
+    html.spellcheck = false;
+    html.style.width = '100%';
+    html.style.fontFamily = 'ui-monospace, monospace';
+    const save = el('button', '', 'Save preview');
+    save.type = 'button';
+    save.id = 'preview-save';
+    const open = el('a', 'btn-link', 'Open preview');
+    open.id = 'preview-open';
+    open.target = '_blank';
+    open.rel = 'noopener';
+    const status = el('p', 'status');
+    status.id = 'preview-status';
+    section.append(el('p', 'muted', 'Share a draft of your storefront design. The preview host renders this HTML as-is.'), html, save, open, status);
+    const show = (data) => {
+      html.value = data.html;
+      open.href = data.url;
+      open.textContent = data.url;
+    };
+    getJson(API.themePreview).then((data) => data && show(data));
+    save.addEventListener('click', async () => {
+      const response = await api(API.themePreview, { method: 'PUT', body: JSON.stringify({ html: html.value }) });
+      const data = await response.json();
+      if (response.ok) show(data);
+      status.textContent = response.ok ? 'Preview saved.' : `Not saved: ${data.error}`;
+    });
+    return section;
   }
 
   async function settingsView() {
@@ -340,6 +374,14 @@
     account.append(form, status);
 
     const identities = card('Partner ID');
+    const params = new URLSearchParams(location.search);
+    const connect = el('a', 'btn-link', 'Connect Partner ID');
+    connect.id = 'connect-partnerid';
+    connect.href = API.linkStart;
+    const linkStatus = el('p', 'status');
+    linkStatus.id = 'link-status';
+    if (params.get('linked')) linkStatus.textContent = `Linked ${params.get('linked')}. You can now sign in with it.`;
+    else if (params.get('link_error')) linkStatus.textContent = `Linking failed: ${params.get('link_error')}`;
     const response = await api(API.identities);
     if (response.ok) {
       const data = await response.json();
@@ -349,6 +391,7 @@
     } else {
       identities.append(el('p', 'muted', 'Linked identities are managed by Northstar support.'));
     }
+    identities.append(connect, linkStatus);
     view.replaceChildren(pageHead('Settings', 'Account and sign-in.'), account, identities);
   }
 

@@ -5,11 +5,18 @@ export const NS_ADMIN_PORT = Number(process.env.NS_ADMIN_PORT) || 57467;
 export const NS_STORE_PORT = Number(process.env.NS_STORE_PORT) || 57472;
 export const NS_EXPLOIT_PORT = Number(process.env.NS_EXPLOIT_PORT) || 57470;
 export const NS_IDP_PORT = Number(process.env.NS_IDP_PORT) || 57471;
+export const NS_PREVIEW_PORT = Number(process.env.NS_PREVIEW_PORT) || 57473;
 export const NS_EXPLOIT_ORIGIN = process.env.NS_EXPLOIT_ORIGIN || 'http://localhost:57470';
 export const NS_IDP_ORIGIN = process.env.NS_IDP_ORIGIN || 'http://localhost:57471';
-export const PUBLIC_PORTS = { admin: 57468, store: 57469, exploit: 57470, idp: 57471 };
+export const PUBLIC_PORTS = { admin: 57468, store: 57469, exploit: 57470, idp: 57471, preview: 57473 };
 
-export const CHAINS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+// Cookie chains (C7–C10) run on sibling hosts under one registrable domain:
+// admin.<parent>, acme.<parent> (storefront) and preview.<parent> (theme previews).
+export const NS_PARENT = 'northstar.localhost';
+export const PREVIEW_ORIGIN = `http://preview.${NS_PARENT}:${PUBLIC_PORTS.preview}`;
+
+export const CHAINS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'];
+export const COOKIE_CHAINS = ['c7', 'c8', 'c9', 'c10'];
 export const FOCUSES = [...CHAINS, 'boss'];
 export const VICTIMS = ['alice', 'carol'];
 
@@ -65,7 +72,11 @@ export function resetWorld() {
     ['mallory', { username: 'mallory', password: 'mallory', email: 'mallory@mallory-goods.test', seedEmail: 'mallory@mallory-goods.test', shop: 'mallory-goods', role: 'owner' }],
   ]);
   world.identities = new Map([['alice@partnerid', 'alice']]);
-  world.customers = new Map([['carol@shopper.test', { username: 'carol', email: 'carol@shopper.test', password: 'carol', shop: 'acme' }]]);
+  world.customers = new Map([['carol@shopper.test', { username: 'carol', email: 'carol@shopper.test', seedEmail: 'carol@shopper.test', password: 'carol', shop: 'acme' }]]);
+  world.previewThemes = new Map([
+    ['acme', '<!doctype html><title>Acme preview</title><h1>Acme Outfitters — draft theme</h1>'],
+    ['mallory-goods', '<!doctype html><title>Mallory Goods preview</title><h1>Mallory Goods — new theme</h1><p>Edit this preview from Themes in your admin.</p>'],
+  ]);
   world.orders = new Map([
     [1001, { number: 1001, shop: 'acme', email: 'dana@shopper.test', total: '$84.00', note: 'Leave at reception.' }],
     [1002, { number: 1002, shop: 'acme', email: 'eli@shopper.test', total: '$32.50', note: 'Gift wrap please.' }],

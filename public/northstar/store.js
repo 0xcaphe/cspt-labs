@@ -30,12 +30,13 @@
     return { ok: response.ok, data: await response.json() };
   }
 
+  const flags = fetch('/api/storefront/flags').then((r) => r.json());
+
   // Theme section: the announcement partial named by the shop config.
   async function loadAnnouncement() {
-    const flags = await (await fetch('/api/storefront/flags')).json();
     const cfg = await (await fetch('/api/storefront/config.json')).json();
     const path = String(cfg.announcement?.path ?? '');
-    const stage = flags.stages.c6;
+    const stage = (await flags).stages.c6;
     if (stage === 0) {
       bar.innerHTML = await (await fetch(`/api/storefront/${path}`)).text();
     } else if (stage === 1) {
@@ -53,11 +54,94 @@
     }
   }
 
+  // The theme has two cookie helpers: readCookie() returns the first match,
+  // cookies() builds an object, so the last duplicate wins.
+  function readCookie(name) {
+    for (const part of document.cookie.split('; ')) {
+      const eq = part.indexOf('=');
+      if (eq > 0 && part.slice(0, eq) === name) return part.slice(eq + 1);
+    }
+    return null;
+  }
+
+  function cookies() {
+    return Object.fromEntries(document.cookie.split('; ').filter(Boolean).map((part) => {
+      const eq = part.indexOf('=');
+      return [part.slice(0, eq), part.slice(eq + 1)];
+    }));
+  }
+
+  function decode(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return null;
+    }
+  }
+
+  // Theme section: localized currency notice, chosen by the ns_locale cookie.
+  async function loadLocaleBanner() {
+    const target = $('#locale-banner');
+    const stage = (await flags).stages.c8;
+    const raw = readCookie('ns_locale') ?? 'en';
+    $('#locale-select').value = ['en', 'fr', 'de'].includes(raw) ? raw : 'en';
+    let locale;
+    if (stage === 0) {
+      locale = raw;
+    } else if (stage === 1) {
+      if (!/^[\w%.-]+$/.test(raw)) return;
+      locale = decode(raw);
+    } else if (stage === 2) {
+      if (!/^[a-z]{2}$/.test(decode(raw) ?? '')) return;
+      locale = decode(cookies().ns_locale ?? 'en');
+    } else {
+      const safe = ['en', 'fr', 'de'].includes(raw) ? raw : 'en';
+      const data = await (await fetch(`/api/storefront/locales/${encodeURIComponent(safe)}/banner`)).json();
+      target.textContent = data.text;
+      return;
+    }
+    if (locale === null) return;
+    target.innerHTML = await (await fetch(`/api/storefront/locales/${locale}/banner`)).text();
+  }
+
+  $('#locale-select').addEventListener('change', (event) => {
+    document.cookie = `ns_locale=${event.target.value}; Path=/; SameSite=Lax`;
+    loadLocaleBanner();
+  });
+
   async function showCustomer() {
     const token = localStorage['ns.customerToken'];
     if (!token) return;
     const response = await fetch('/api/storefront/customer', { headers: { Authorization: `Bearer ${token}` } });
     if (response.ok) $('#customer-me').textContent = `Signed in as ${(await response.json()).email}`;
+  }
+
+  async function accountView() {
+    const email = el('strong', '', '…');
+    email.id = 'account-email';
+    const next = input('account-new-email', 'email');
+    const save = el('button', '', 'Update email');
+    save.id = 'account-save';
+    save.type = 'button';
+    const status = el('p', 'status');
+    status.id = 'account-status';
+    const section = el('section', 'card');
+    const current = el('p', '', 'Email: ');
+    current.append(email);
+    section.append(current, field('New email', next), save, status);
+    view.replaceChildren(el('h1', '', 'Your account'), section);
+    save.addEventListener('click', async () => {
+      const { ok, data } = await post('/api/storefront/account/email', { email: next.value.trim() });
+      if (ok) email.textContent = data.email;
+      status.textContent = ok ? 'Email updated.' : `Not saved: ${data.error}`;
+    });
+    const response = await fetch('/api/storefront/account');
+    if (response.ok) {
+      email.textContent = (await response.json()).email;
+    } else {
+      email.textContent = 'not signed in';
+      status.textContent = 'Sign in at /account/login first.';
+    }
   }
 
   function homeView() {
@@ -145,8 +229,10 @@
 
   const path = location.pathname;
   if (path.startsWith('/products/')) productView();
-  else if (path.startsWith('/account/')) loginView();
+  else if (path.startsWith('/account/login')) loginView();
+  else if (path === '/account' || path === '/account/') accountView();
   else homeView();
   showCustomer();
   loadAnnouncement();
+  loadLocaleBanner();
 })();

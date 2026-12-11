@@ -1,9 +1,10 @@
 import { send, readCookie, readJson, serveFile, asset } from '../http.js';
 import {
-  world, stageOf, bossOn, hex, pkceChallenge, escapeHtml, recordAto, adminCsp, SEED_OWNERS, NS_IDP_ORIGIN,
+  world, stageOf, bossOn, hex, pkceChallenge, escapeHtml, recordAto, adminCsp, SEED_OWNERS, NS_IDP_ORIGIN, CHAINS, PREVIEW_ORIGIN,
 } from './state.js';
 import { deliverMail } from './exploit.js';
 import { redeemIdpCode } from './idp.js';
+import { parseSimple, parsePhp, firstOf, rawCount } from './cookies.js';
 
 const SESSION_MS = 30 * 60 * 1000;
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
@@ -116,7 +117,7 @@ function login(_req, res, { input }) {
     return;
   }
   const session = createSession(user.username);
-  nsJson(res, 200, { sessionToken: session.token }, { 'Set-Cookie': sessionCookie(session) });
+  nsJson(res, 200, { sessionToken: session.token }, { 'Set-Cookie': [sessionCookie(session), ...linkCookiesAtSignIn()] });
 }
 
 function logout(_req, res, { session }) {
@@ -126,7 +127,7 @@ function logout(_req, res, { session }) {
 
 function flags(_req, res) {
   nsJson(res, 200, {
-    stages: Object.fromEntries(['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map((c) => [c, stageOf(c)])),
+    stages: Object.fromEntries(CHAINS.map((c) => [c, stageOf(c)])),
     boss: bossOn(),
   });
 }
@@ -234,8 +235,94 @@ function ssoCallback(req, res, { url, params }) {
       sessionCookie(session),
       'ns_oauth_state=; HttpOnly; SameSite=Lax; Path=/admin; Max-Age=0',
       'ns_pkce=; HttpOnly; SameSite=Lax; Path=/admin; Max-Age=0',
+      ...linkCookiesAtSignIn(),
     ],
   });
+}
+
+// ---------------------------------------------------------------- Partner ID linking (C7)
+
+const LINK_PATH = '/admin/auth/partnerid/link';
+
+function linkCookie(name, value, httpOnly) {
+  return `${name}=${value}; ${httpOnly ? 'HttpOnly; ' : ''}SameSite=Lax; Path=/admin`;
+}
+
+// From S1 the link state and PKCE verifier are issued at every sign-in, so a
+// signed-in admin always carries them.
+function linkCookiesAtSignIn() {
+  const c7 = stageOf('c7');
+  if (c7 !== 1 && c7 !== 2) return [];
+  return [linkCookie('ns_link_state', hex(16), true), linkCookie('ns_link_pkce', hex(32), true)];
+}
+
+// S0/S1: first occurrence wins. S2: a WAF rejects duplicate names in the raw
+// header, then the PHP-style framework parses (and mangles) the names.
+function readLinkCookies(req) {
+  const header = req.headers.cookie ?? '';
+  if (stageOf('c7') === 2) {
+    if (rawCount(header, 'ns_link_state') > 1 || rawCount(header, 'ns_link_pkce') > 1) return { blocked: true };
+    const cookies = parsePhp(header);
+    return { state: firstOf(cookies, 'ns_link_state'), verifier: firstOf(cookies, 'ns_link_pkce') };
+  }
+  const cookies = parseSimple(header);
+  return { state: firstOf(cookies, 'ns_link_state'), verifier: firstOf(cookies, 'ns_link_pkce') };
+}
+
+function linkStart(req, res) {
+  const session = cookieSession(req);
+  if (!session) {
+    redirect(res, '/admin/login');
+    return;
+  }
+  const c7 = stageOf('c7');
+  let state = hex(16);
+  let verifier = hex(32);
+  const cookies = [];
+  if (c7 === 3) {
+    session.linkFlow = { state, verifier };
+  } else if (c7 === 0) {
+    cookies.push(linkCookie('ns_link_state', state, false), linkCookie('ns_link_pkce', verifier, false));
+  } else {
+    const issued = readLinkCookies(req);
+    if (issued.state && issued.verifier) ({ state, verifier } = issued);
+    else cookies.push(linkCookie('ns_link_state', state, true), linkCookie('ns_link_pkce', verifier, true));
+  }
+  const redirectUri = `${originOf(req)}${LINK_PATH}/callback`;
+  redirect(res, `${NS_IDP_ORIGIN}/authorize?client_id=northstar-admin&response_type=code&state=${state}`
+    + `&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${pkceChallenge(verifier)}&code_challenge_method=S256`,
+  cookies.length ? { 'Set-Cookie': cookies } : {});
+}
+
+function linkCallback(req, res) {
+  const session = cookieSession(req);
+  if (!session) {
+    redirect(res, '/admin/login');
+    return;
+  }
+  const url = new URL(req.url, 'http://ns.local');
+  const c7 = stageOf('c7');
+  const stored = c7 === 3 ? (session.linkFlow ?? {}) : readLinkCookies(req);
+  if (stored.blocked) {
+    send(res, 400, 'Request blocked: duplicate cookie name');
+    return;
+  }
+  const state = url.searchParams.get('state');
+  if (!state || state !== stored.state) {
+    redirect(res, '/admin/settings?link_error=invalid_state');
+    return;
+  }
+  const issued = redeemIdpCode(url.searchParams.get('code'), {
+    redirectUri: `${originOf(req)}${LINK_PATH}/callback`,
+    codeVerifier: stored.verifier,
+  });
+  if (!issued) {
+    redirect(res, '/admin/settings?link_error=invalid_code');
+    return;
+  }
+  if (c7 === 3) delete session.linkFlow;
+  world.identities.set(issued.subject, session.username);
+  redirect(res, `/admin/settings?linked=${encodeURIComponent(issued.subject)}`);
 }
 
 function legacyLogout(req, res, { url }) {
@@ -471,6 +558,28 @@ function themeAsset(_req, res, { params }) {
   nsText(res, 200, params[0].endsWith('.css') ? 'text/css' : 'text/javascript', body);
 }
 
+// Theme preview: merchant-authored HTML served from the preview host.
+function previewInfo(user) {
+  return { shop: user.shop, html: world.previewThemes.get(user.shop) ?? '', url: `${PREVIEW_ORIGIN}/${user.shop}/` };
+}
+
+function getPreview(_req, res, { user }) {
+  nsJson(res, 200, previewInfo(user));
+}
+
+function putPreview(_req, res, { user, input }) {
+  if (user.role !== 'owner') {
+    nsJson(res, 403, { error: 'owner_only' });
+    return;
+  }
+  if (typeof input.html !== 'string' || input.html.length > 6000) {
+    nsJson(res, 400, { error: 'invalid_html' });
+    return;
+  }
+  world.previewThemes.set(user.shop, input.html);
+  nsJson(res, 200, previewInfo(user));
+}
+
 // ---------------------------------------------------------------- staff + boss
 
 function staffUpdate(_req, res, { user, appToken, input, params }) {
@@ -643,7 +752,11 @@ export const adminRoutes = new Map([
   ['GET /admin/api/account/identities', nsApi(identities)],
   ['POST /admin/api/account/identities', nsApi(addIdentity, { body: true })],
   ['GET /admin/api/themes/current/assets', nsApi(themeAssets)],
+  ['GET /admin/api/themes/preview', nsApi(getPreview)],
+  ['PUT /admin/api/themes/preview', nsApi(putPreview, { body: true })],
   ['GET /admin/auth/partnerid/start', ssoStart],
+  ['GET /admin/auth/partnerid/link', linkStart],
+  ['GET /admin/auth/partnerid/link/callback', linkCallback],
   ['GET /admin/api/2019-04/logout', nsApi(legacyLogout, { auth: 'none' })],
   ['GET /admin/api/app_store/recommendations', bossOnly(nsApi(recommendations))],
   ['POST /admin/api/oauth/grants', bossOnly(nsApi(grant, { body: true }))],

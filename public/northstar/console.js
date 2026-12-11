@@ -92,12 +92,16 @@
     }
     $('#log-session').href = `/tracker?item=${encodeURIComponent(state.trackerItem)}`;
 
-    const host = location.hostname;
+    // Cookie chains need the sibling hostnames; the other chains work on any host.
+    const cookieChain = state.cookieChains.includes(state.focus);
+    const local = location.hostname;
+    const at = (sub) => (cookieChain ? `${sub}.${state.parent}` : local);
     const links = [
-      ['Admin', `http://${host}:${state.ports.admin}/admin`],
-      ['Storefront', `http://${host}:${state.ports.store}/`],
-      ['Exploit server', `http://${host}:${state.ports.exploit}/`],
-      ['Partner ID', `http://${host}:${state.ports.idp}/`],
+      ['Admin', `http://${at('admin')}:${state.ports.admin}/admin`],
+      ['Storefront', `http://${at('acme')}:${state.ports.store}/`],
+      ...(cookieChain ? [['Theme preview', `http://preview.${state.parent}:${state.ports.preview}/mallory-goods/`]] : []),
+      ['Exploit server', `http://${local}:${state.ports.exploit}/`],
+      ['Partner ID', `http://${local}:${state.ports.idp}/`],
     ];
     $('#links').replaceChildren(...links.map(([label, href]) => {
       const a = el('a', label, 'chip');

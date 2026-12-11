@@ -88,7 +88,7 @@ Open http://localhost:57463/tracker (also linked from every guide panel and the 
 
 ## Northstar Commerce track
 
-A black-box merchant platform: admin SPA, embedded apps over a postMessage bridge, Partner ID OAuth sign-in, and a storefront behind a CDN. Six CSPT chains end in account takeover, each with a defense ladder S0–S3 (S3 is the fixed release), plus a boss mode where every chain is at S3.
+A black-box merchant platform: admin SPA, embedded apps over a postMessage bridge, Partner ID OAuth sign-in, and a storefront behind a CDN. Ten chains end in account takeover: six CSPT chains (C1–C6) and four cookie chains (C7–C10). Each has a defense ladder S0–S3 (S3 is the fixed release), plus a boss mode where every chain is at S3.
 
 | Service | URL |
 |---|---|
@@ -97,6 +97,7 @@ A black-box merchant platform: admin SPA, embedded apps over a postMessage bridg
 | Storefront (nginx edge, caches `.json`/`.css`/`.js` 20 s, query not keyed) | http://localhost:57469 |
 | Exploit server (payloads, request log, `@exploit.test` mailbox) | http://localhost:57470 |
 | Partner ID IdP | http://localhost:57471 |
+| Theme preview (merchant-authored HTML; the cookie chains' foothold) | http://preview.northstar.localhost:57473/mallory-goods/ |
 
 | Chain | Path to ATO |
 |---|---|
@@ -106,9 +107,15 @@ A black-box merchant platform: admin SPA, embedded apps over a postMessage bridg
 | C4 | Theme editor CSPT → web cache deception → session token |
 | C5 | Callback CSPT → open redirect → OAuth code leak → SSO as the victim |
 | C6 | Storefront cache poisoning → announcement CSPT → XSS → customer token |
+| C7 | Cookie tossing from the theme preview → OAuth link state/PKCE fixation → your Partner ID linked to alice |
+| C8 | Tossed locale cookie as a CSPT source → gift-message HTML → XSS → customer token |
+| C9 | Edge and origin pick different session cookies → carol's account cached under your key → customer token |
+| C10 | Cookie sandwich on a consent endpoint → HttpOnly session leak → customer email change |
 | Boss | Second-order CSPT2CSRF from a partner listing → OAuth grant → app token → email change |
 
 Accounts: admin `alice` / `alice` (victim), `mallory` / `mallory` (attacker, Growth Pixel developer); Partner ID `alice@partnerid` / `alice`, `mallory@partnerid` / `mallory`; storefront customer `carol@shopper.test` / `carol` (victim). Starting a stage in the console resets every Northstar account and session; the edge caches cannot be purged, so use cache-busters or wait for them to expire. Use a second browser profile as the victim.
+
+The cookie chains need sibling hosts under one parent domain, so they use `admin.northstar.localhost:57468`, `acme.northstar.localhost:57469` and `preview.northstar.localhost:57473` (browsers resolve `*.localhost` to your machine). Cookies belong to a host, so sign the victim in on those exact hostnames; the console's links switch to them for C7–C10. The other chains keep working on `localhost`.
 
 ## Notes
 

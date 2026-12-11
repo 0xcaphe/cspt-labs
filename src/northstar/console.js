@@ -1,6 +1,6 @@
 import { json, page, asset, api } from '../http.js';
 import { GUIDE } from './guide.js';
-import { lab, labKey, setStage, verify, CHAINS, PUBLIC_PORTS } from './state.js';
+import { lab, labKey, setStage, verify, CHAINS, COOKIE_CHAINS, NS_PARENT, PUBLIC_PORTS } from './state.js';
 import { northstarItem, trackHint, trackWalkthrough, trackSolved } from '../tracker.js';
 
 function statePayload() {
@@ -13,6 +13,8 @@ function statePayload() {
     stage: lab.stage,
     stageSetAt: lab.stageSetAt,
     trackerItem: northstarItem(lab.focus, lab.stage),
+    parent: NS_PARENT,
+    cookieChains: COOKIE_CHAINS,
     chains: [
       ...CHAINS.map((id) => ({ id, title: GUIDE[id].title, stages: 4 })),
       { id: 'boss', title: GUIDE.boss.title, stages: 1 },
